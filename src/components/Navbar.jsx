@@ -12,13 +12,17 @@ export default function Navbar({
     <header className="sticky top-0 z-40 w-full border-b border-cyber-border bg-cyber-bg/90 backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-cyber-cyan/40 bg-cyber-cyan/10 text-cyber-cyan shadow-[0_0_16px_rgba(0,240,255,0.2)]">
-            <Terminal className="h-5 w-5" aria-hidden="true" />
+          <div className="h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-cyber-cyan/40 bg-black shadow-[0_0_16px_rgba(0,240,255,0.2)]">
+            <img
+              src="/logo.jpg"
+              alt="hackathon logo"
+              className="h-full w-full object-contain"
+            />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-base font-bold tracking-tight text-cyber-text sm:text-lg">
-                CIPHER//50
+                hackathon
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-cyber-emerald/30 bg-cyber-emerald/10 px-2 py-0.5 font-mono text-[11px] font-medium text-cyber-emerald">
                 <Radio className="h-3 w-3 animate-pulse" aria-hidden="true" />
