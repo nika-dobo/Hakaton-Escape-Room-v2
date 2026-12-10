@@ -14,7 +14,7 @@ import {
   SkipForward,
   Pause,
 } from 'lucide-react';
-import { getRoomById, checkRoomAnswer, TOTAL_ROOMS } from '../data/rooms';
+import { getEffectiveRoomById, getTotalRooms, checkRoomAnswer } from '../data/rooms';
 import {
   computeRemainingSeconds,
   formatSecondsMMSS,
@@ -37,6 +37,7 @@ function getCategoryStyle(category) {
 export default function GameArena({
   player,
   scoringSettings,
+  questionsState,
   isTimerPaused = false,
   onSubmitAnswer,
   onUseHint,
@@ -71,7 +72,8 @@ export default function GameArena({
   const playerRef = useRef(player);
   playerRef.current = player;
 
-  const room = getRoomById(player.currentRoom);
+  const totalRooms = getTotalRooms(questionsState);
+  const room = getEffectiveRoomById(player.currentRoom, questionsState);
   const remainingSeconds = computeRemainingSeconds(
     player,
     now,
@@ -79,7 +81,7 @@ export default function GameArena({
     pausedByAdmin
   );
   const isHintUnlocked = (player.unlockedHintRooms || []).includes(room.id);
-  const codeLines = room.codeSnippet.split('\n');
+  const codeLines = (room.codeSnippet || '').trim() ? room.codeSnippet.split('\n') : [];
 
   // Tick every second while player is active (and not globally paused)
   useEffect(() => {
@@ -211,7 +213,7 @@ export default function GameArena({
       showToast(
         'success',
         `${pointsCorrect >= 0 ? `+${pointsCorrect}` : pointsCorrect} PTS`,
-        room.id === TOTAL_ROOMS
+        room.id === totalRooms
           ? 'Final room decrypted! Escape complete.'
           : `Room ${room.id} cleared — advancing to Room ${room.id + 1}.`
       );
@@ -255,7 +257,7 @@ export default function GameArena({
     showToast(
       'hint',
       `ROOM SKIPPED (${skipLabel} PTS)`,
-      room.id === TOTAL_ROOMS
+      room.id === totalRooms
         ? 'Final room skipped — run completed.'
         : `Skipped Room ${room.id} — advancing to Room ${room.id + 1}.`
     );
@@ -263,7 +265,7 @@ export default function GameArena({
 
   const solvedCount = Number(player.completedRooms) || 0;
   const skippedCount = Number(player.skippedCount) || 0;
-  const progressPct = Math.round((solvedCount / TOTAL_ROOMS) * 100);
+  const progressPct = Math.round((solvedCount / totalRooms) * 100);
   const timerUrgent = !pausedByAdmin && remainingSeconds <= 60;
   const timerWarning = !pausedByAdmin && remainingSeconds > 60 && remainingSeconds <= 300;
 
@@ -310,8 +312,8 @@ export default function GameArena({
             </h1>
             <p className="mt-2 max-w-prose text-sm text-cyber-muted sm:text-base">
               {escaped
-                ? 'All 50 security rooms across HTML, CSS, and JavaScript have been breached and verified.'
-                : 'The countdown timer reached 00:00 before all 50 rooms were unlocked. Your final score has been recorded on the leaderboard.'}
+                ? `All ${totalRooms} security rooms across HTML, CSS, and JavaScript have been breached and verified.`
+                : `The countdown timer reached 00:00 before all ${totalRooms} rooms were unlocked. Your final score has been recorded on the leaderboard.`}
             </p>
           </div>
 
@@ -329,7 +331,7 @@ export default function GameArena({
             <div className="rounded-xl border border-cyber-border bg-cyber-bg/80 p-4 text-center">
               <div className="text-xs text-cyber-muted">Rooms Cleared</div>
               <div className="tabular-nums mt-1 font-mono text-2xl font-bold text-cyber-cyan">
-                {solvedCount}/{TOTAL_ROOMS}
+                {solvedCount}/{totalRooms}
               </div>
             </div>
             <div className="rounded-xl border border-cyber-border bg-cyber-bg/80 p-4 text-center">
@@ -515,7 +517,7 @@ export default function GameArena({
           <div className="rounded-xl border border-cyber-border bg-cyber-bg/80 px-3.5 py-2.5">
             <div className="text-[11px] font-medium text-cyber-muted">Current Room</div>
             <div className="tabular-nums font-mono text-base font-bold text-cyber-cyan sm:text-lg">
-              Room {player.currentRoom} / {TOTAL_ROOMS}
+              Room {player.currentRoom} / {totalRooms}
             </div>
           </div>
 
@@ -597,7 +599,7 @@ export default function GameArena({
           <div className="mb-1.5 flex items-center justify-between text-xs text-cyber-muted">
             <span>Escape Progress</span>
             <span className="tabular-nums font-mono">
-              {solvedCount} of {TOTAL_ROOMS} decrypted ({progressPct}%)
+              {solvedCount} of {totalRooms} decrypted ({progressPct}%)
               {skippedCount > 0 ? ` • ${skippedCount} skipped` : ''}
             </span>
           </div>
@@ -645,32 +647,34 @@ export default function GameArena({
         </h1>
 
         {/* Terminal Code Snippet */}
-        <div className="mt-5 overflow-hidden rounded-xl border border-cyber-border bg-[#05070B]">
-          <div className="flex items-center justify-between border-b border-cyber-border bg-cyber-surface/70 px-4 py-2">
-            <div className="flex items-center gap-2 font-mono text-xs text-cyber-muted">
-              <Terminal className="h-3.5 w-3.5 text-cyber-cyan" aria-hidden="true" />
-              <span>
-                challenge_{String(room.id).padStart(2, '0')}.
-                {room.category === 'HTML' ? 'html' : room.category === 'CSS' ? 'css' : 'js'}
-              </span>
+        {codeLines.length > 0 ? (
+          <div className="mt-5 overflow-hidden rounded-xl border border-cyber-border bg-[#050807]">
+            <div className="flex items-center justify-between border-b border-cyber-border bg-cyber-surface/70 px-4 py-2">
+              <div className="flex items-center gap-2 font-mono text-xs text-cyber-muted">
+                <Terminal className="h-3.5 w-3.5 text-cyber-cyan" aria-hidden="true" />
+                <span>
+                  challenge_{String(room.id).padStart(2, '0')}.
+                  {room.category === 'HTML' ? 'html' : room.category === 'CSS' ? 'css' : 'js'}
+                </span>
+              </div>
+              <span className="font-mono text-[11px] text-slate-500">READ-ONLY</span>
             </div>
-            <span className="font-mono text-[11px] text-slate-500">READ-ONLY</span>
+            <div className="overflow-x-auto p-4">
+              <pre className="m-0 font-mono text-sm leading-6 text-slate-200">
+                <code className="block">
+                  {codeLines.map((line, index) => (
+                    <div key={index} className="flex items-baseline">
+                      <span className="w-8 shrink-0 select-none pr-4 text-right text-xs text-slate-600">
+                        {index + 1}
+                      </span>
+                      <span className="whitespace-pre">{line || ' '}</span>
+                    </div>
+                  ))}
+                </code>
+              </pre>
+            </div>
           </div>
-          <div className="overflow-x-auto p-4">
-            <pre className="m-0 font-mono text-sm leading-6 text-slate-200">
-              <code className="block">
-                {codeLines.map((line, index) => (
-                  <div key={index} className="flex items-baseline">
-                    <span className="w-8 shrink-0 select-none pr-4 text-right text-xs text-slate-600">
-                      {index + 1}
-                    </span>
-                    <span className="whitespace-pre">{line || ' '}</span>
-                  </div>
-                ))}
-              </code>
-            </pre>
-          </div>
-        </div>
+        ) : null}
 
         {/* Hint Panel (Revealed) */}
         {isHintUnlocked ? (

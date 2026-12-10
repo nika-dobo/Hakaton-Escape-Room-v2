@@ -1,4 +1,4 @@
-import { TOTAL_ROOMS } from '../data/rooms';
+import { TOTAL_ROOMS, getTotalRooms } from '../data/rooms';
 
 const STORAGE_KEY = 'cipher50_escape_room_state_v2';
 const CHANNEL_NAME = 'cipher50_escape_room_channel_v2';
@@ -43,6 +43,11 @@ function createDefaultState() {
       adminPasswordHash: DEFAULT_ADMIN_PASSWORD,
       isPaused: false,
       pausedAt: null,
+      updatedAt: 0,
+    },
+    questions: {
+      overrides: {},
+      added: [],
       updatedAt: 0,
     },
     lanUrls: [],
@@ -407,6 +412,14 @@ function mergeIncomingState(incoming, options = {}) {
             : null,
         updatedAt: Math.max(Number(s.updatedAt) || 0, Number(currentState.settings?.updatedAt) || 0),
       },
+      questions:
+        Number(incoming.questions?.updatedAt || 0) >= Number(currentState.questions?.updatedAt || 0)
+          ? {
+              overrides: incoming.questions?.overrides || {},
+              added: Array.isArray(incoming.questions?.added) ? incoming.questions.added : [],
+              updatedAt: Number(incoming.questions?.updatedAt) || 0,
+            }
+          : currentState.questions || { overrides: {}, added: [], updatedAt: 0 },
       lanUrls: Array.isArray(incoming.lanUrls) ? incoming.lanUrls : currentState.lanUrls || [],
       revision: Math.max(currentState.revision + 1, Number(incoming.revision) || 1),
       resetEpoch: incomingEpoch,
@@ -582,10 +595,25 @@ function mergeIncomingState(incoming, options = {}) {
       : currentState.activeCount ||
         Object.values(nextPlayers).filter((p) => p.status === 'active').length;
 
+  const curQuestions = currentState.questions || { overrides: {}, added: [], updatedAt: 0 };
+  const incQuestions = incoming.questions || { overrides: {}, added: [], updatedAt: 0 };
+  const nextQuestions =
+    (Number(incQuestions.updatedAt) || 0) > (Number(curQuestions.updatedAt) || 0)
+      ? {
+          overrides:
+            incQuestions.overrides && typeof incQuestions.overrides === 'object'
+              ? incQuestions.overrides
+              : {},
+          added: Array.isArray(incQuestions.added) ? incQuestions.added : [],
+          updatedAt: Number(incQuestions.updatedAt) || 0,
+        }
+      : curQuestions;
+
   const prevJson = JSON.stringify({
     p: currentState.players,
     r: currentState.removedIds,
     s: currentState.settings,
+    q: curQuestions,
     l: currentState.lanUrls,
     lb: currentState.publicLeaderboard,
     pc: currentState.playerCount,
@@ -596,6 +624,7 @@ function mergeIncomingState(incoming, options = {}) {
     p: nextPlayers,
     r: mergedRemovedIds,
     s: nextSettings,
+    q: nextQuestions,
     l: nextLanUrls,
     lb: nextPublicLeaderboard,
     pc: nextPlayerCount,
@@ -611,6 +640,7 @@ function mergeIncomingState(incoming, options = {}) {
       playerCount: nextPlayerCount,
       activeCount: nextActiveCount,
       settings: nextSettings,
+      questions: nextQuestions,
       lanUrls: nextLanUrls,
       serverTime: Math.max(curServerTime, incServerTime),
       revision: Math.max(currentState.revision, Number(incoming.revision) || 1) + 1,
@@ -1173,19 +1203,20 @@ export function submitPlayerAnswer(playerId, roomId, isCorrect) {
   }
 
   const scoring = getScoringSettings();
+  const totalRooms = getTotalRooms(currentState.questions);
 
   if (isCorrect) {
-    const isFinalRoom = roomId >= TOTAL_ROOMS;
+    const isFinalRoom = roomId >= totalRooms;
     const prevSolved = Array.isArray(existing.solvedRoomIds) ? existing.solvedRoomIds : [];
     const solvedRoomIds = prevSolved.includes(roomId) ? prevSolved : [...prevSolved, roomId];
     const nextCompleted = Math.min(
-      TOTAL_ROOMS,
+      totalRooms,
       Math.max(
         solvedRoomIds.length,
         (Number(existing.completedRooms) || 0) + (prevSolved.includes(roomId) ? 0 : 1)
       )
     );
-    const nextRoom = isFinalRoom ? TOTAL_ROOMS : roomId + 1;
+    const nextRoom = isFinalRoom ? totalRooms : roomId + 1;
     const delta = scoring.pointsCorrect;
     const deltaLabel = delta >= 0 ? `+${delta}` : `${delta}`;
 
@@ -1201,7 +1232,7 @@ export function submitPlayerAnswer(playerId, roomId, isCorrect) {
       lastHeartbeat: now,
       lastUpdated: now,
       lastEvent: isFinalRoom
-        ? `Escaped All 50 Rooms (${deltaLabel})`
+        ? `Escaped All ${totalRooms} Rooms (${deltaLabel})`
         : `Cleared Room ${roomId} (${deltaLabel})`,
     };
     return commitPlayer(updated);
@@ -1268,8 +1299,9 @@ export function skipPlayerRoom(playerId, roomId) {
   const scoring = getScoringSettings();
   const skipDelta = scoring.pointsSkip;
   const skipLabel = skipDelta > 0 ? `+${skipDelta}` : `${skipDelta}`;
-  const isFinalRoom = roomId >= TOTAL_ROOMS;
-  const nextRoom = isFinalRoom ? TOTAL_ROOMS : roomId + 1;
+  const totalRooms = getTotalRooms(currentState.questions);
+  const isFinalRoom = roomId >= totalRooms;
+  const nextRoom = isFinalRoom ? totalRooms : roomId + 1;
 
   const updated = {
     ...existing,
@@ -1282,7 +1314,7 @@ export function skipPlayerRoom(playerId, roomId) {
     lastHeartbeat: now,
     lastUpdated: now,
     lastEvent: isFinalRoom
-      ? `Skipped Final Room 50 (${skipLabel} pts)`
+      ? `Skipped Final Room ${totalRooms} (${skipLabel} pts)`
       : `Skipped Room ${roomId} (${skipLabel} pts)`,
   };
 
@@ -1755,6 +1787,7 @@ export function resetAllSessions() {
       ...currentState.settings,
       updatedAt: Math.max(now, Number(currentState.settings?.updatedAt) || 0),
     },
+    questions: currentState.questions || { overrides: {}, added: [], updatedAt: 0 },
     lanUrls: currentState.lanUrls || [],
     revision: currentState.revision + 1,
     resetEpoch: nextEpoch,
@@ -1773,6 +1806,33 @@ export function resetAllSessions() {
   emitChange();
   postServerAction({ type: 'RESET_ALL', resetEpoch: nextEpoch });
   pushFullStateToCloudDb(nextState);
+}
+
+export function updateQuestions(nextQuestions) {
+  const now = Date.now();
+  const normalized = {
+    overrides:
+      nextQuestions?.overrides && typeof nextQuestions.overrides === 'object'
+        ? nextQuestions.overrides
+        : {},
+    added: Array.isArray(nextQuestions?.added) ? nextQuestions.added : [],
+    updatedAt: now,
+  };
+
+  const nextState = {
+    ...currentState,
+    questions: normalized,
+    revision: currentState.revision + 1,
+  };
+
+  lastMutationAt = now;
+  currentState = nextState;
+  saveLocalState(nextState);
+  broadcastLocal(nextState);
+  emitChange();
+  postServerAction({ type: 'UPDATE_QUESTIONS', questions: normalized });
+  pushFullStateToCloudDb(nextState);
+  return normalized;
 }
 
 export function seedDemoPlayers() {

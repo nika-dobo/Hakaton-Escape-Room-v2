@@ -6,6 +6,7 @@ import GameArena from './components/GameArena';
 import AdminDashboard from './components/AdminDashboard';
 import AdminAuthGate from './components/AdminAuthGate';
 import PublicLeaderboard from './components/PublicLeaderboard';
+import { getTotalRooms } from './data/rooms';
 import {
   subscribeStore,
   getStoreSnapshot,
@@ -26,6 +27,7 @@ import {
   updateGlobalTimerSettings,
   toggleGlobalTimerPause,
   updateScoringSettings,
+  updateQuestions,
   adjustPlayerScore,
   removePlayerSession,
   resetAllSessions,
@@ -189,6 +191,7 @@ export default function App() {
               onUpdateTimer={updateGlobalTimerSettings}
               onToggleGlobalPause={toggleGlobalTimerPause}
               onUpdateScoring={updateScoringSettings}
+              onUpdateQuestions={updateQuestions}
               onAdjustScore={adjustPlayerScore}
               onResetAll={resetAllSessions}
               onRemovePlayer={removePlayerSession}
@@ -200,6 +203,7 @@ export default function App() {
           <PublicLeaderboard
             storeState={storeState}
             currentPlayer={currentPlayer}
+            totalRooms={getTotalRooms(storeState.questions)}
             isTimerPaused={Boolean(storeState.settings?.isPaused)}
             onBackToPlayer={() => handleSelectView('player')}
             onStartNewRun={() => {
@@ -212,6 +216,7 @@ export default function App() {
             onJoin={handleJoin}
             globalDurationMinutes={globalMinutes}
             scoringSettings={scoringSettings}
+            totalRooms={getTotalRooms(storeState.questions)}
             initialName={lastDraftName}
             sessionNotice={sessionNotice}
             onDismissNotice={clearSessionTerminatedNotice}
@@ -221,6 +226,7 @@ export default function App() {
             playerName={currentPlayer.name}
             allocatedMinutes={globalMinutes}
             scoringSettings={scoringSettings}
+            totalRooms={getTotalRooms(storeState.questions)}
             onStartGame={() => startPlayerGame(currentPlayer.id)}
             onLeaveSession={handleLeaveSession}
           />
@@ -228,6 +234,7 @@ export default function App() {
           <GameArena
             player={currentPlayer}
             scoringSettings={scoringSettings}
+            questionsState={storeState.questions}
             isTimerPaused={Boolean(storeState.settings?.isPaused)}
             onSubmitAnswer={submitPlayerAnswer}
             onUseHint={requestRoomHint}

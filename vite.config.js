@@ -39,6 +39,11 @@ function createInitialState() {
       pausedAt: null,
       updatedAt: 0,
     },
+    questions: {
+      overrides: {},
+      added: [],
+      updatedAt: 0,
+    },
     revision: 1,
     resetEpoch: 0,
   };
@@ -51,6 +56,7 @@ function loadPersistedState() {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
         const s = parsed.settings || {};
+        const q = parsed.questions && typeof parsed.questions === 'object' ? parsed.questions : {};
         return {
           players: parsed.players && typeof parsed.players === 'object' ? parsed.players : {},
           removedIds:
@@ -66,6 +72,11 @@ function loadPersistedState() {
             isPaused: Boolean(s.isPaused),
             pausedAt: s.isPaused ? Number(s.pausedAt) || null : null,
             updatedAt: Number(s.updatedAt) || 0,
+          },
+          questions: {
+            overrides: q.overrides && typeof q.overrides === 'object' ? q.overrides : {},
+            added: Array.isArray(q.added) ? q.added : [],
+            updatedAt: Number(q.updatedAt) || 0,
           },
           revision: Number(parsed.revision) || 1,
           resetEpoch: Number(parsed.resetEpoch) || 0,
@@ -252,6 +263,7 @@ function buildClientPayload(state, req, extra = {}) {
     players: visiblePlayers,
     removedIds: state.removedIds || {},
     settings: publicSettings,
+    questions: state.questions || { overrides: {}, added: [], updatedAt: 0 },
     revision: state.revision || 1,
     resetEpoch: state.resetEpoch || 0,
     playerCount: allPlayers.length,
@@ -340,6 +352,23 @@ function applyClientSyncMeta(state, syncMeta) {
           ? Number(incSettings.pausedAt) || next.settings.pausedAt || Date.now()
           : null,
       updatedAt: Number(incSettings.updatedAt),
+    };
+    changed = true;
+  }
+
+  const incQuestions = syncMeta.questions;
+  if (
+    incQuestions &&
+    typeof incQuestions === 'object' &&
+    Number(incQuestions.updatedAt || 0) > Number(next.questions?.updatedAt || 0)
+  ) {
+    next.questions = {
+      overrides:
+        incQuestions.overrides && typeof incQuestions.overrides === 'object'
+          ? incQuestions.overrides
+          : {},
+      added: Array.isArray(incQuestions.added) ? incQuestions.added : [],
+      updatedAt: Number(incQuestions.updatedAt),
     };
     changed = true;
   }
@@ -871,6 +900,13 @@ function escapeStateApiPlugin() {
                   }
                 }
               }
+            } else if (action.type === 'UPDATE_QUESTIONS' && action.questions) {
+              const q = action.questions;
+              state.questions = {
+                overrides: q.overrides && typeof q.overrides === 'object' ? q.overrides : {},
+                added: Array.isArray(q.added) ? q.added : [],
+                updatedAt: Math.max(now, Number(q.updatedAt) || 0),
+              };
             } else if (action.type === 'UPDATE_ADMIN_PASSWORD' && action.newPassword) {
               state.settings = {
                 ...state.settings,
@@ -890,6 +926,7 @@ function escapeStateApiPlugin() {
                   ...state.settings,
                   updatedAt: Math.max(now, Number(state.settings?.updatedAt) || 0),
                 },
+                questions: state.questions || { overrides: {}, added: [], updatedAt: 0 },
                 revision: (state.revision || 1) + 1,
                 resetEpoch: nextEpoch,
               };

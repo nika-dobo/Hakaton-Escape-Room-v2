@@ -18,8 +18,10 @@ import {
   Cloud,
   Pause,
   Play,
+  BookOpen,
 } from 'lucide-react';
-import { TOTAL_ROOMS, getRoomById } from '../data/rooms';
+import { getTotalRooms, getEffectiveRoomById } from '../data/rooms';
+import QuestionManager from './QuestionManager';
 import {
   formatSecondsMMSS,
   getSortedPlayers,
@@ -81,6 +83,7 @@ export default function AdminDashboard({
   onUpdateTimer,
   onToggleGlobalPause,
   onUpdateScoring,
+  onUpdateQuestions,
   onAdjustScore,
   onResetAll,
   onRemovePlayer,
@@ -88,7 +91,9 @@ export default function AdminDashboard({
   onLockAdmin,
 }) {
   const scoring = getScoringSettings(storeState);
+  const totalRooms = getTotalRooms(storeState.questions);
   const isGlobalPaused = Boolean(storeState.settings?.isPaused);
+  const [activeTab, setActiveTab] = useState('operatives');
   const [now, setNow] = useState(() => Date.now());
   const [durationInput, setDurationInput] = useState(
     String(storeState.settings?.globalDurationMinutes || 60)
@@ -259,6 +264,47 @@ export default function AdminDashboard({
           </button>
         </div>
       </div>
+
+      {/* Section Switcher */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-cyber-border pb-4">
+        <button
+          type="button"
+          onClick={() => setActiveTab('operatives')}
+          className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${
+            activeTab === 'operatives'
+              ? 'border-cyber-cyan/60 bg-cyber-cyan/15 text-cyber-cyan'
+              : 'border-cyber-border bg-cyber-surface text-cyber-muted hover:text-cyber-text'
+          }`}
+        >
+          <Users className="h-4 w-4" aria-hidden="true" />
+          Operatives &amp; Controls
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('questions')}
+          className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${
+            activeTab === 'questions'
+              ? 'border-cyber-cyan/60 bg-cyber-cyan/15 text-cyber-cyan'
+              : 'border-cyber-border bg-cyber-surface text-cyber-muted hover:text-cyber-text'
+          }`}
+        >
+          <BookOpen className="h-4 w-4" aria-hidden="true" />
+          Questions &amp; Presets
+          <span className="rounded bg-cyber-bg px-1.5 py-0.5 font-mono text-[11px] text-cyber-text">
+            {totalRooms}
+          </span>
+        </button>
+      </div>
+
+      {activeTab === 'questions' ? (
+        <QuestionManager
+          questionsState={storeState.questions}
+          onUpdateQuestions={onUpdateQuestions}
+          onNotify={showNotice}
+        />
+      ) : (
+        <>
 
       {/* Multi-Device Join Banner */}
       <section
@@ -713,9 +759,9 @@ export default function AdminDashboard({
               <tbody className="divide-y divide-cyber-border/70">
                 {sortedPlayers.map((player, index) => {
                   const statusBadge = getStatusBadge(player.effectiveStatus);
-                  const roomInfo = getRoomById(player.currentRoom);
+                  const roomInfo = getEffectiveRoomById(player.currentRoom, storeState.questions);
                   const progressPct = Math.round(
-                    ((player.completedRooms || 0) / TOTAL_ROOMS) * 100
+                    ((player.completedRooms || 0) / totalRooms) * 100
                   );
                   const rank = index + 1;
                   const playerPaused =
@@ -768,7 +814,7 @@ export default function AdminDashboard({
                       <td className="px-2 py-2.5">
                         <div className="flex items-center gap-1.5">
                           <span className="tabular-nums font-mono text-xs font-bold text-cyber-text">
-                            {player.currentRoom}/{TOTAL_ROOMS}
+                            {player.currentRoom}/{totalRooms}
                           </span>
                           <span className="rounded border border-cyber-border bg-cyber-bg px-1 py-0.5 font-mono text-[9px] text-cyber-cyan">
                             {roomInfo.category}
@@ -959,6 +1005,8 @@ export default function AdminDashboard({
           </div>
         )}
       </section>
+        </>
+      )}
 
       {confirmReset ? (
         <div

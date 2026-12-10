@@ -41,6 +41,7 @@ function getStatusPill(status) {
 export default function PublicLeaderboard({
   storeState,
   currentPlayer,
+  totalRooms = TOTAL_ROOMS,
   isTimerPaused = false,
   onBackToPlayer,
   onStartNewRun,
@@ -147,7 +148,7 @@ export default function PublicLeaderboard({
                   const rank = idx + 1;
                   const pill = getStatusPill(entry.effectiveStatus || entry.status);
                   const cleared = Number(entry.completedRooms) || 0;
-                  const pct = Math.round((cleared / TOTAL_ROOMS) * 100);
+                  const pct = Math.round((cleared / totalRooms) * 100);
                   const isMe =
                     currentPlayer &&
                     String(currentPlayer.name || '').toLowerCase() ===
@@ -191,7 +192,7 @@ export default function PublicLeaderboard({
 
                       <td className="px-4 py-3">
                         <div className="font-mono text-xs font-bold text-cyber-text">
-                          {cleared} / {TOTAL_ROOMS} decrypted ({pct}%)
+                          {cleared} / {totalRooms} decrypted ({pct}%)
                         </div>
                         <div className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-cyber-bg">
                           <div

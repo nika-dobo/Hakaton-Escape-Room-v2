@@ -21,6 +21,7 @@ export default function BriefingModal({
   playerName,
   allocatedMinutes,
   scoringSettings,
+  totalRooms = TOTAL_ROOMS,
   onStartGame,
   onLeaveSession,
 }) {
@@ -71,7 +72,7 @@ export default function BriefingModal({
                 <span>Total Rooms</span>
               </div>
               <p className="text-sm leading-relaxed text-cyber-muted">
-                <span className="font-mono font-bold text-cyber-text">{TOTAL_ROOMS} Rooms</span>{' '}
+                <span className="font-mono font-bold text-cyber-text">{totalRooms} Rooms</span>{' '}
                 progressing from easy to hard across HTML (1–15), CSS (16–32), and JavaScript (33–50).
               </p>
             </div>

@@ -749,6 +749,278 @@ unlockVault().then((val) => console.log(val));`,
   },
 ];
 
+export function getRoomDifficulty(room) {
+  if (room?.difficulty) return room.difficulty;
+  const q = String(room?.question || '');
+  if (/\[Easy\]/i.test(q)) return 'Easy';
+  if (/\[Hard\]/i.test(q)) return 'Hard';
+  if (/\[Medium\]/i.test(q)) return 'Medium';
+  const id = Number(room?.id) || 1;
+  if (id <= 5 || (id >= 16 && id <= 20) || (id >= 33 && id <= 37)) return 'Easy';
+  if (id >= 11 && id <= 15 || (id >= 28 && id <= 32) || id >= 45) return 'Hard';
+  return 'Medium';
+}
+
+export const PRESET_QUESTIONS = [
+  // EASY (6)
+  {
+    presetId: 'easy-html-link',
+    difficulty: 'Easy',
+    category: 'HTML',
+    title: 'Hyperlink Destination Attribute',
+    question:
+      'Preset [Easy]: Which HTML attribute on an <a> tag specifies the destination URL of the hyperlink?',
+    codeSnippet: `<a ???="https://goa.edu.ge" target="_blank">Join Academy</a>`,
+    answer: 'href',
+    acceptedAnswers: ['href'],
+    hint: 'Short for "Hypertext Reference".',
+  },
+  {
+    presetId: 'easy-html-button',
+    difficulty: 'Easy',
+    category: 'HTML',
+    title: 'Non-Submitting Button Type',
+    question:
+      'Preset [Easy]: Which type attribute value prevents a <button> inside a <form> from submitting the form automatically?',
+    codeSnippet: `<form>\n  <button type="???">Cancel</button>\n</form>`,
+    answer: 'button',
+    acceptedAnswers: ['button'],
+    hint: 'The default type inside a form is "submit"; use the tag name itself as the type.',
+  },
+  {
+    presetId: 'easy-css-flex',
+    difficulty: 'Easy',
+    category: 'CSS',
+    title: 'Enable Flexbox Layout',
+    question:
+      'Preset [Easy]: Complete the CSS rule to turn the container into a flex container.',
+    codeSnippet: `.toolbar {\n  display: ???;\n  gap: 12px;\n}`,
+    answer: 'flex',
+    acceptedAnswers: ['flex'],
+    hint: 'One-dimensional layout mode in CSS: display: flex.',
+  },
+  {
+    presetId: 'easy-css-radius',
+    difficulty: 'Easy',
+    category: 'CSS',
+    title: 'Circular Avatar Corners',
+    question:
+      'Preset [Easy]: Which CSS property rounds the corners of an element (e.g. 50% for a circle)?',
+    codeSnippet: `.avatar {\n  width: 48px;\n  height: 48px;\n  ???: 50%;\n}`,
+    answer: 'border-radius',
+    acceptedAnswers: ['border-radius'],
+    hint: 'Combines "border" and "radius" with a hyphen.',
+  },
+  {
+    presetId: 'easy-js-const',
+    difficulty: 'Easy',
+    category: 'JavaScript',
+    title: 'Array Length Property',
+    question:
+      'Preset [Easy]: What does the following JavaScript code log to the console?',
+    codeSnippet: `const stack = ['HTML', 'CSS', 'JS', 'React'];\nconsole.log(stack.length);`,
+    answer: '4',
+    acceptedAnswers: ['4'],
+    hint: 'Count the number of elements in the array.',
+  },
+  {
+    presetId: 'easy-js-strict',
+    difficulty: 'Easy',
+    category: 'JavaScript',
+    title: 'Strict Equality Output',
+    question:
+      'Preset [Easy]: What boolean value is logged by strict equality comparison?',
+    codeSnippet: `console.log(5 === '5');`,
+    answer: 'false',
+    acceptedAnswers: ['false'],
+    hint: '=== checks both value AND data type without coercion.',
+  },
+
+  // MEDIUM (6)
+  {
+    presetId: 'med-html-meta',
+    difficulty: 'Medium',
+    category: 'HTML',
+    title: 'Responsive Viewport Meta Name',
+    question:
+      'Preset [Medium]: Enter the <meta> name attribute value required for responsive mobile scaling.',
+    codeSnippet: `<meta name="???" content="width=device-width, initial-scale=1.0" />`,
+    answer: 'viewport',
+    acceptedAnswers: ['viewport'],
+    hint: 'Refers to the visible area of a web page on the user’s screen.',
+  },
+  {
+    presetId: 'med-css-grid-cols',
+    difficulty: 'Medium',
+    category: 'CSS',
+    title: 'Three Equal Grid Columns',
+    question:
+      'Preset [Medium]: Complete the CSS Grid value using repeat() to create 3 equal-width columns.',
+    codeSnippet: `.cards {\n  display: grid;\n  grid-template-columns: ???;\n}`,
+    answer: 'repeat(3, 1fr)',
+    acceptedAnswers: ['repeat(3, 1fr)', 'repeat(3,1fr)', '1fr 1fr 1fr'],
+    hint: 'Use repeat(3, 1fr) for three fractional tracks.',
+  },
+  {
+    presetId: 'med-css-sticky',
+    difficulty: 'Medium',
+    category: 'CSS',
+    title: 'Sticky Header Positioning',
+    question:
+      'Preset [Medium]: Which CSS position value keeps a header in normal flow until scrolling past top: 0?',
+    codeSnippet: `.navbar {\n  position: ???;\n  top: 0;\n}`,
+    answer: 'sticky',
+    acceptedAnswers: ['sticky'],
+    hint: 'A hybrid between relative and fixed positioning.',
+  },
+  {
+    presetId: 'med-js-map',
+    difficulty: 'Medium',
+    category: 'JavaScript',
+    title: 'Array Map & Filter Sum',
+    question:
+      'Preset [Medium]: What is logged to the console after chaining filter and reduce?',
+    codeSnippet: `const nums = [1, 2, 3, 4, 5];\nconst res = nums.filter((n) => n % 2 === 0).reduce((a, b) => a + b, 0);\nconsole.log(res);`,
+    answer: '6',
+    acceptedAnswers: ['6'],
+    hint: 'Even numbers in the array are 2 and 4.',
+  },
+  {
+    presetId: 'med-js-nullish',
+    difficulty: 'Medium',
+    category: 'JavaScript',
+    title: 'Nullish Coalescing Operator',
+    question:
+      'Preset [Medium]: What does console.log(score ?? 100) output when score is 0?',
+    codeSnippet: `const score = 0;\nconsole.log(score ?? 100);`,
+    answer: '0',
+    acceptedAnswers: ['0'],
+    hint: 'Unlike ||, ?? only falls back when the left side is null or undefined.',
+  },
+  {
+    presetId: 'med-js-destructure',
+    difficulty: 'Medium',
+    category: 'JavaScript',
+    title: 'Object Destructuring Default',
+    question:
+      'Preset [Medium]: What string is logged by the destructuring assignment below?',
+    codeSnippet: `const user = { role: 'mentor' };\nconst { role, level = 'pro' } = user;\nconsole.log(level);`,
+    answer: 'pro',
+    acceptedAnswers: ['pro'],
+    hint: 'Since "level" is undefined on user, the default value is used.',
+  },
+
+  // HARD (6)
+  {
+    presetId: 'hard-css-specificity',
+    difficulty: 'Hard',
+    category: 'CSS',
+    title: 'Selector Specificity Winner',
+    question:
+      'Preset [Hard]: Which color wins on <button id="go" class="btn primary">Run</button>?',
+    codeSnippet: `#go { color: emerald; }\n.btn.primary { color: gold; }\nbutton.primary { color: cyan; }`,
+    answer: 'emerald',
+    acceptedAnswers: ['emerald'],
+    hint: 'An ID selector (#go) has specificity (1,0,0), which beats any number of class selectors.',
+  },
+  {
+    presetId: 'hard-js-eventloop',
+    difficulty: 'Hard',
+    category: 'JavaScript',
+    title: 'Microtask vs Macrotask Order',
+    question:
+      'Preset [Hard]: Enter the exact 3-character output string produced by the execution order (e.g. ACB).',
+    codeSnippet: `let out = '';\nsetTimeout(() => (out += 'A'), 0);\nPromise.resolve().then(() => (out += 'B'));\nout += 'C';\n// After all queues drain, what is out?`,
+    answer: 'CBA',
+    acceptedAnswers: ['CBA', 'cba'],
+    hint: 'Synchronous code (C) runs first, then microtasks (Promise -> B), then macrotasks (setTimeout -> A).',
+  },
+  {
+    presetId: 'hard-js-closure',
+    difficulty: 'Hard',
+    category: 'JavaScript',
+    title: 'Closure Counter State',
+    question:
+      'Preset [Hard]: What number is logged on the final line?',
+    codeSnippet: `function makeCounter(start = 10) {\n  let count = start;\n  return () => ++count;\n}\nconst next = makeCounter(5);\nnext();\nconsole.log(next());`,
+    answer: '7',
+    acceptedAnswers: ['7'],
+    hint: 'First call increments 5 -> 6; second call increments 6 -> 7.',
+  },
+  {
+    presetId: 'hard-js-this',
+    difficulty: 'Hard',
+    category: 'JavaScript',
+    title: 'Arrow Function Lexical This',
+    question:
+      'Preset [Hard]: What value is logged when team.getName() is called?',
+    codeSnippet: `const team = {\n  name: 'GOA',\n  getName: function () {\n    const inner = () => this.name;\n    return inner();\n  },\n};\nconsole.log(team.getName());`,
+    answer: 'GOA',
+    acceptedAnswers: ['GOA', 'goa'],
+    hint: 'Arrow functions inherit "this" from their enclosing lexical function scope (getName -> team).',
+  },
+  {
+    presetId: 'hard-js-promise-all',
+    difficulty: 'Hard',
+    category: 'JavaScript',
+    title: 'Promise.race Resolution',
+    question:
+      'Preset [Hard]: Which string resolves from Promise.race below?',
+    codeSnippet: `const p1 = new Promise((r) => setTimeout(() => r('slow'), 50));\nconst p2 = Promise.resolve('fast');\nPromise.race([p1, p2]).then((v) => console.log(v));`,
+    answer: 'fast',
+    acceptedAnswers: ['fast'],
+    hint: 'Promise.race settles as soon as the first promise in the iterable settles.',
+  },
+  {
+    presetId: 'hard-js-spread-immut',
+    difficulty: 'Hard',
+    category: 'JavaScript',
+    title: 'Shallow Copy Mutation Trap',
+    question:
+      'Preset [Hard]: What number is logged for orig.meta.pts?',
+    codeSnippet: `const orig = { id: 1, meta: { pts: 50 } };\nconst copy = { ...orig };\ncopy.meta.pts = 99;\nconsole.log(orig.meta.pts);`,
+    answer: '99',
+    acceptedAnswers: ['99'],
+    hint: 'Object spread {...orig} creates a shallow copy; nested objects like meta share the same reference.',
+  },
+];
+
+export function getEffectiveRooms(questionsState) {
+  const overrides = questionsState?.overrides || {};
+  const added = Array.isArray(questionsState?.added) ? questionsState.added : [];
+
+  const mergedBase = ROOMS.map((room) => {
+    const override = overrides[String(room.id)] || overrides[room.id];
+    if (!override) return room;
+    return {
+      ...room,
+      ...override,
+      id: room.id,
+      isCustomEdited: true,
+    };
+  });
+
+  const normalizedAdded = added
+    .filter((r) => r && Number(r.id) > ROOMS.length)
+    .map((r) => ({
+      ...r,
+      id: Number(r.id),
+      isCustomAdded: true,
+    }))
+    .sort((a, b) => a.id - b.id);
+
+  return [...mergedBase, ...normalizedAdded];
+}
+
+export function getTotalRooms(questionsState) {
+  return getEffectiveRooms(questionsState).length;
+}
+
+export function getEffectiveRoomById(id, questionsState) {
+  const rooms = getEffectiveRooms(questionsState);
+  return rooms.find((room) => room.id === Number(id)) || rooms[0];
+}
+
 export function getRoomById(id) {
   return ROOMS.find((room) => room.id === id) || ROOMS[0];
 }

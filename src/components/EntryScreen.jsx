@@ -6,6 +6,7 @@ export default function EntryScreen({
   onJoin,
   globalDurationMinutes,
   scoringSettings,
+  totalRooms = 50,
   initialName = '',
   sessionNotice = '',
   onDismissNotice,
@@ -148,7 +149,7 @@ export default function EntryScreen({
                 <span className="font-mono text-xs font-semibold text-cyber-muted">
                   CHALLENGE SECTORS
                 </span>
-                <span className="font-mono text-xs text-cyber-cyan">50 ROOMS</span>
+                <span className="font-mono text-xs text-cyber-cyan">{totalRooms} ROOMS</span>
               </div>
               <ul className="space-y-2.5 text-sm">
                 <li className="flex items-center justify-between">
