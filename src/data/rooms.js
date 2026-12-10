@@ -1,3 +1,9 @@
+import {
+  EXTRA_EASY_QUESTIONS,
+  EXTRA_MEDIUM_QUESTIONS,
+  EXTRA_HARD_QUESTIONS,
+} from './blueprintPools.js';
+
 export const TOTAL_ROOMS = 50;
 
 export const ROOMS = [
@@ -1003,15 +1009,50 @@ function buildNumberedBlueprintRooms(items) {
 const EASY_POOL = [
   ...ROOMS.filter((r) => getRoomDifficulty(r) === 'Easy'),
   ...PRESET_QUESTIONS.filter((p) => p.difficulty === 'Easy'),
+  ...EXTRA_EASY_QUESTIONS,
 ];
 const MEDIUM_POOL = [
   ...ROOMS.filter((r) => getRoomDifficulty(r) === 'Medium'),
   ...PRESET_QUESTIONS.filter((p) => p.difficulty === 'Medium'),
+  ...EXTRA_MEDIUM_QUESTIONS,
 ];
 const HARD_POOL = [
   ...ROOMS.filter((r) => getRoomDifficulty(r) === 'Hard'),
   ...PRESET_QUESTIONS.filter((p) => p.difficulty === 'Hard'),
+  ...EXTRA_HARD_QUESTIONS,
 ];
+
+export function fillBlueprintRoomsTo50(existingRooms = [], difficulty = 'Mixed') {
+  const existingKeys = new Set(
+    existingRooms.map((r) => String(r.question || '').trim().toLowerCase())
+  );
+  let pool = [];
+  if (difficulty === 'Easy') {
+    pool = [...EASY_POOL, ...MEDIUM_POOL, ...HARD_POOL];
+  } else if (difficulty === 'Medium') {
+    pool = [...MEDIUM_POOL, ...EASY_POOL, ...HARD_POOL];
+  } else if (difficulty === 'Hard') {
+    pool = [...HARD_POOL, ...MEDIUM_POOL, ...EASY_POOL];
+  } else {
+    pool = [
+      ...EASY_POOL.slice(0, 17),
+      ...MEDIUM_POOL.slice(0, 17),
+      ...HARD_POOL.slice(0, 16),
+      ...ROOMS,
+    ];
+  }
+
+  const filled = [...existingRooms];
+  for (const item of pool) {
+    if (filled.length >= TOTAL_ROOMS) break;
+    const key = String(item.question || '').trim().toLowerCase();
+    if (!existingKeys.has(key)) {
+      existingKeys.add(key);
+      filled.push(item);
+    }
+  }
+  return buildNumberedBlueprintRooms(filled.slice(0, TOTAL_ROOMS));
+}
 
 export const BUILT_IN_BLUEPRINTS = [
   {
@@ -1023,39 +1064,39 @@ export const BUILT_IN_BLUEPRINTS = [
     rooms: ROOMS,
   },
   {
-    id: 'easy-10',
-    name: 'Easy Warmup (10 Rooms)',
-    description: '10 beginner-friendly HTML, CSS & JS fundamentals for quick warmup rounds.',
+    id: 'easy-50',
+    name: 'Easy Mode (50 Rooms)',
+    description: '50 beginner-friendly HTML, CSS & JavaScript fundamentals.',
     difficulty: 'Easy',
     isBuiltIn: true,
-    rooms: buildNumberedBlueprintRooms(EASY_POOL.slice(0, 10)),
+    rooms: buildNumberedBlueprintRooms(EASY_POOL.slice(0, 50)),
   },
   {
-    id: 'medium-10',
-    name: 'Medium Developer Sprint (10 Rooms)',
-    description: '10 intermediate layout, DOM, CSS Grid & JS array/object challenges.',
+    id: 'medium-50',
+    name: 'Medium Mode (50 Rooms)',
+    description: '50 intermediate layout, DOM, CSS Grid & JS array/object challenges.',
     difficulty: 'Medium',
     isBuiltIn: true,
-    rooms: buildNumberedBlueprintRooms(MEDIUM_POOL.slice(0, 10)),
+    rooms: buildNumberedBlueprintRooms(MEDIUM_POOL.slice(0, 50)),
   },
   {
-    id: 'hard-10',
-    name: 'Hard Boss Gauntlet (10 Rooms)',
-    description: '10 advanced specificity, event-loop, closure & async engineering traps.',
+    id: 'hard-50',
+    name: 'Hard Mode (50 Rooms)',
+    description: '50 advanced specificity, event-loop, closure & async engineering traps.',
     difficulty: 'Hard',
     isBuiltIn: true,
-    rooms: buildNumberedBlueprintRooms(HARD_POOL.slice(0, 10)),
+    rooms: buildNumberedBlueprintRooms(HARD_POOL.slice(0, 50)),
   },
   {
-    id: 'mixed-15',
-    name: 'Quick Hackathon Mix (15 Rooms)',
-    description: 'Balanced 15-room tournament: 5 Easy, 5 Medium, and 5 Hard challenges.',
+    id: 'balanced-50',
+    name: 'Balanced Hackathon (50 Rooms)',
+    description: 'Balanced 50-room tournament: 17 Easy, 17 Medium, and 16 Hard challenges.',
     difficulty: 'Mixed',
     isBuiltIn: true,
     rooms: buildNumberedBlueprintRooms([
-      ...EASY_POOL.slice(0, 5),
-      ...MEDIUM_POOL.slice(0, 5),
-      ...HARD_POOL.slice(0, 5),
+      ...EASY_POOL.slice(0, 17),
+      ...MEDIUM_POOL.slice(0, 17),
+      ...HARD_POOL.slice(0, 16),
     ]),
   },
 ];

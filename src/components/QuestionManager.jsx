@@ -15,10 +15,12 @@ import {
 } from 'lucide-react';
 import {
   ROOMS,
+  TOTAL_ROOMS,
   PRESET_QUESTIONS,
   getAllBlueprints,
   getEffectiveRooms,
   getRoomDifficulty,
+  fillBlueprintRoomsTo50,
 } from '../data/rooms';
 
 function getDifficultyBadgeClass(diff) {
@@ -283,20 +285,23 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
   };
 
   const handleOpenSnapshotBuilder = () => {
-    setBpName(`Custom Blueprint (${effectiveRooms.length} Rooms)`);
-    setBpDesc('Snapshot of current active rooms and customizations.');
+    const snapshot = effectiveRooms.map((r, idx) => ({
+      id: idx + 1,
+      category: r.category || 'JavaScript',
+      difficulty: getRoomDifficulty(r),
+      question: r.question,
+      codeSnippet: r.codeSnippet || '',
+      answer: r.answer,
+      acceptedAnswers: r.acceptedAnswers || [r.answer],
+      hint: r.hint || '',
+    }));
+    setBpName(`Custom Blueprint (${TOTAL_ROOMS} Rooms)`);
+    setBpDesc(`50-room snapshot of current active challenges.`);
     setBpDiff('Mixed');
     setBpRooms(
-      effectiveRooms.map((r, idx) => ({
-        id: idx + 1,
-        category: r.category || 'JavaScript',
-        difficulty: getRoomDifficulty(r),
-        question: r.question,
-        codeSnippet: r.codeSnippet || '',
-        answer: r.answer,
-        acceptedAnswers: r.acceptedAnswers || [r.answer],
-        hint: r.hint || '',
-      }))
+      snapshot.length === TOTAL_ROOMS
+        ? snapshot
+        : fillBlueprintRoomsTo50(snapshot.slice(0, TOTAL_ROOMS), 'Mixed')
     );
     setBpError('');
     setShowBlueprintBuilder(true);
@@ -311,25 +316,37 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
     setShowBlueprintBuilder(true);
   };
 
+  const handleAutoFillBlueprint = () => {
+    setBpRooms((prev) => fillBlueprintRoomsTo50(prev, bpDiff));
+    setBpError('');
+  };
+
   const handleAddPresetToBlueprint = (preset) => {
-    setBpRooms((prev) => [
-      ...prev,
-      {
-        id: prev.length + 1,
-        category: preset.category,
-        difficulty: preset.difficulty,
-        question: preset.question,
-        codeSnippet: preset.codeSnippet || '',
-        answer: preset.answer,
-        acceptedAnswers: preset.acceptedAnswers || [preset.answer],
-        hint: preset.hint || '',
-      },
-    ]);
+    setBpRooms((prev) => {
+      if (prev.length >= TOTAL_ROOMS) return prev;
+      return [
+        ...prev,
+        {
+          id: prev.length + 1,
+          category: preset.category,
+          difficulty: preset.difficulty,
+          question: preset.question,
+          codeSnippet: preset.codeSnippet || '',
+          answer: preset.answer,
+          acceptedAnswers: preset.acceptedAnswers || [preset.answer],
+          hint: preset.hint || '',
+        },
+      ];
+    });
   };
 
   const handleAddCustomToBlueprint = () => {
     if (!bpCustomQ.question.trim() || !bpCustomQ.answer.trim()) {
       setBpError('Question and Answer are required to add a room to the blueprint.');
+      return;
+    }
+    if (bpRooms.length >= TOTAL_ROOMS) {
+      setBpError(`Blueprint already has ${TOTAL_ROOMS} questions.`);
       return;
     }
     setBpRooms((prev) => [
@@ -362,8 +379,10 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
       setBpError('Please enter a Blueprint name.');
       return;
     }
-    if (bpRooms.length === 0) {
-      setBpError('Add at least 1 question to the Blueprint before saving.');
+    if (bpRooms.length !== TOTAL_ROOMS) {
+      setBpError(
+        `Each blueprint must have ${TOTAL_ROOMS} questions (currently ${bpRooms.length}/${TOTAL_ROOMS}). Click "Auto-Fill to 50" to fill remaining slots.`
+      );
       return;
     }
     const newBp = {
@@ -613,17 +632,30 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
 
               <div className="flex flex-col justify-between rounded-lg border border-cyber-border bg-cyber-surface/50 p-3">
                 <div>
-                  <div className="mb-2 flex items-center justify-between text-xs font-bold text-cyber-text">
-                    <span>Blueprint Rooms ({bpRooms.length})</span>
-                    {bpRooms.length > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => setBpRooms([])}
-                        className="text-[11px] font-medium text-cyber-crimson hover:underline"
-                      >
-                        Clear All
-                      </button>
-                    ) : null}
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-cyber-text">
+                    <span>
+                      Blueprint Rooms ({bpRooms.length} / {TOTAL_ROOMS})
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {bpRooms.length < TOTAL_ROOMS ? (
+                        <button
+                          type="button"
+                          onClick={handleAutoFillBlueprint}
+                          className="rounded border border-cyber-cyan/50 bg-cyber-cyan/15 px-2 py-0.5 text-[11px] font-semibold text-cyber-cyan hover:bg-cyber-cyan/25"
+                        >
+                          Auto-Fill to 50
+                        </button>
+                      ) : null}
+                      {bpRooms.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setBpRooms([])}
+                          className="text-[11px] font-medium text-cyber-crimson hover:underline"
+                        >
+                          Clear All
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
                   <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
                     {bpRooms.length === 0 ? (
