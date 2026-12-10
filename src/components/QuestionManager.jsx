@@ -5,7 +5,6 @@ import {
   Pencil,
   RotateCcw,
   Trash2,
-  Sparkles,
   Check,
   Search,
   Layers,
@@ -49,7 +48,6 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
   const editorRef = useRef(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState('');
-  const [presetFilter, setPresetFilter] = useState('All');
   const [roomSearch, setRoomSearch] = useState('');
   const [roomDiffFilter, setRoomDiffFilter] = useState('All');
   const [confirmResetAll, setConfirmResetAll] = useState(false);
@@ -88,11 +86,6 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
 
   const editedCount = Object.keys(overrides).length;
   const addedCount = added.length;
-
-  const filteredPresets = useMemo(() => {
-    if (presetFilter === 'All') return PRESET_QUESTIONS;
-    return PRESET_QUESTIONS.filter((p) => p.difficulty === presetFilter);
-  }, [presetFilter]);
 
   const filteredRooms = useMemo(() => {
     const q = roomSearch.trim().toLowerCase();
@@ -185,43 +178,6 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
     });
     setFormError('');
     editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
-  const handleLoadPreset = (preset) => {
-    const aliases = (preset.acceptedAnswers || [])
-      .filter((a) => String(a).trim() !== String(preset.answer || '').trim())
-      .join(', ');
-    setForm({
-      ...form,
-      category: preset.category,
-      difficulty: preset.difficulty,
-      question: preset.question,
-      codeSnippet: preset.codeSnippet || '',
-      answer: preset.answer,
-      acceptedAnswersText: aliases,
-      hint: preset.hint || '',
-    });
-    setFormError('');
-    editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    onNotify?.(`Loaded "${preset.title}" into editor.`);
-  };
-
-  const handleAddPresetAsRoom = (preset) => {
-    const newRoom = {
-      id: nextNewRoomId,
-      category: preset.category,
-      difficulty: preset.difficulty,
-      question: preset.question,
-      codeSnippet: preset.codeSnippet || '',
-      answer: preset.answer,
-      acceptedAnswers: preset.acceptedAnswers || [preset.answer],
-      hint: preset.hint || '',
-    };
-    onUpdateQuestions({
-      overrides,
-      added: [...added, newRoom],
-    });
-    onNotify?.(`Added "${preset.title}" as Room ${nextNewRoomId}.`);
   };
 
   const handleRestoreRoom = (roomId) => {
@@ -989,97 +945,20 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
         </div>
       </form>
 
-      {/* Ready-Made Presets Bank (Easy / Medium / Hard) */}
-      <div className="cyber-panel rounded-2xl p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-cyber-amber" aria-hidden="true" />
-            <h3 className="text-base font-bold text-cyber-text">
-              Ready-Made Question Presets (Easy / Medium / Hard)
-            </h3>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {['All', 'Easy', 'Medium', 'Hard'].map((lvl) => (
-              <button
-                key={lvl}
-                type="button"
-                onClick={() => setPresetFilter(lvl)}
-                className={`rounded-lg border px-3 py-1 text-xs font-semibold transition-colors ${
-                  presetFilter === lvl
-                    ? 'border-cyber-cyan bg-cyber-cyan/15 text-cyber-cyan'
-                    : 'border-cyber-border bg-cyber-bg text-cyber-muted hover:text-cyber-text'
-                }`}
-              >
-                {lvl}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {filteredPresets.map((preset) => (
-            <div
-              key={preset.presetId}
-              className="flex flex-col justify-between rounded-xl border border-cyber-border bg-cyber-bg/80 p-4"
-            >
-              <div>
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-semibold text-cyber-cyan">
-                    {preset.category}
-                  </span>
-                  <span
-                    className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${getDifficultyBadgeClass(
-                      preset.difficulty
-                    )}`}
-                  >
-                    {preset.difficulty}
-                  </span>
-                </div>
-                <h4 className="text-sm font-bold text-cyber-text">{preset.title}</h4>
-                <p className="mt-1 line-clamp-2 text-xs text-cyber-muted">{preset.question}</p>
-                <div className="mt-2 font-mono text-[11px] text-cyber-emerald">
-                  Answer: <span className="font-bold">{preset.answer}</span>
-                </div>
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-cyber-border/70 pt-3">
-                <button
-                  type="button"
-                  onClick={() => handleAddPresetAsRoom(preset)}
-                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-cyber-emerald/15 px-2.5 py-1.5 text-[11px] font-semibold text-cyber-emerald hover:bg-cyber-emerald/25"
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  Add Room
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleLoadPreset(preset)}
-                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-cyber-border bg-cyber-surface px-2.5 py-1.5 text-[11px] font-medium text-cyber-muted hover:text-cyber-text"
-                >
-                  <Pencil className="h-3 w-3" aria-hidden="true" />
-                  Load in Editor
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* Existing Rooms Directory */}
-      <div className="cyber-panel rounded-2xl p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 text-cyber-cyan" aria-hidden="true" />
-            <h3 className="text-base font-bold text-cyber-text">
+      <div className="cyber-panel rounded-2xl p-6 sm:p-7">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-cyber-border pb-4">
+          <div className="flex items-center gap-2.5">
+            <Layers className="h-5 w-5 text-cyber-cyan" aria-hidden="true" />
+            <h3 className="text-lg font-bold text-cyber-text">
               Active Rooms ({filteredRooms.length} / {effectiveRooms.length})
             </h3>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative">
               <Search
-                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-cyber-muted"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cyber-muted"
                 aria-hidden="true"
               />
               <input
@@ -1087,14 +966,14 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
                 value={roomSearch}
                 onChange={(e) => setRoomSearch(e.target.value)}
                 placeholder="Search room, topic, answer..."
-                className="min-h-[36px] rounded-lg border border-cyber-border bg-cyber-bg pl-8 pr-3 text-xs text-cyber-text placeholder:text-slate-500 focus:border-cyber-cyan focus:outline-none"
+                className="min-h-[40px] rounded-lg border border-cyber-border bg-cyber-bg pl-9 pr-3 text-sm text-cyber-text placeholder:text-slate-500 focus:border-cyber-cyan focus:outline-none"
               />
             </div>
 
             <select
               value={roomDiffFilter}
               onChange={(e) => setRoomDiffFilter(e.target.value)}
-              className="min-h-[36px] rounded-lg border border-cyber-border bg-cyber-bg px-2.5 text-xs text-cyber-text focus:border-cyber-cyan focus:outline-none"
+              className="min-h-[40px] rounded-lg border border-cyber-border bg-cyber-bg px-3 text-sm text-cyber-text focus:border-cyber-cyan focus:outline-none"
             >
               <option value="All">All Levels</option>
               <option value="Easy">Easy</option>
@@ -1104,7 +983,7 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
           </div>
         </div>
 
-        <div className="max-h-[440px] space-y-2 overflow-y-auto pr-1">
+        <div className="max-h-[820px] space-y-3 overflow-y-auto pr-2">
           {filteredRooms.map((room) => {
             const diff = getRoomDifficulty(room);
             const isOverridden = Boolean(overrides[String(room.id)]);
@@ -1113,56 +992,56 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
             return (
               <div
                 key={room.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyber-border bg-cyber-bg/75 px-4 py-3"
+                className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-cyber-border bg-cyber-bg/75 p-4 sm:p-5"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-cyber-cyan">
+                    <span className="font-mono text-sm font-bold text-cyber-cyan">
                       Room {String(room.id).padStart(2, '0')}
                     </span>
-                    <span className="rounded border border-cyber-border bg-cyber-surface px-1.5 py-0.5 font-mono text-[10px] text-cyber-muted">
+                    <span className="rounded border border-cyber-border bg-cyber-surface px-2 py-0.5 font-mono text-xs text-cyber-muted">
                       {room.category}
                     </span>
                     <span
-                      className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${getDifficultyBadgeClass(
+                      className={`rounded border px-2 py-0.5 font-mono text-xs font-semibold ${getDifficultyBadgeClass(
                         diff
                       )}`}
                     >
                       {diff}
                     </span>
                     {isOverridden ? (
-                      <span className="rounded border border-cyber-amber/40 bg-cyber-amber/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyber-amber">
+                      <span className="rounded border border-cyber-amber/40 bg-cyber-amber/15 px-2 py-0.5 font-mono text-xs font-bold text-cyber-amber">
                         EDITED
                       </span>
                     ) : null}
                     {isCustomAdded ? (
-                      <span className="rounded border border-cyber-emerald/40 bg-cyber-emerald/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyber-emerald">
+                      <span className="rounded border border-cyber-emerald/40 bg-cyber-emerald/15 px-2 py-0.5 font-mono text-xs font-bold text-cyber-emerald">
                         CUSTOM
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-1 truncate text-xs text-cyber-text">{room.question}</p>
-                  <p className="mt-0.5 font-mono text-[11px] text-cyber-muted">
-                    Ans: <span className="text-cyber-emerald">{room.answer}</span>
+                  <p className="mt-2 text-sm leading-relaxed text-cyber-text">{room.question}</p>
+                  <p className="mt-1.5 font-mono text-xs text-cyber-muted">
+                    Ans: <span className="font-semibold text-cyber-emerald">{room.answer}</span>
                   </p>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-2">
                   <button
                     type="button"
                     onClick={() => handleEditRoom(room)}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-cyber-border bg-cyber-surface px-2.5 py-1 text-xs font-semibold text-cyber-text hover:border-cyber-cyan/50 hover:text-cyber-cyan"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-cyber-border bg-cyber-surface px-3.5 py-1.5 text-xs font-semibold text-cyber-text hover:border-cyber-cyan/50 hover:text-cyber-cyan"
                   >
-                    <Pencil className="h-3 w-3" aria-hidden="true" />
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                     Edit
                   </button>
                   {isOverridden ? (
                     <button
                       type="button"
                       onClick={() => handleRestoreRoom(room.id)}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-cyber-amber/40 bg-cyber-amber/10 px-2.5 py-1 text-xs font-semibold text-cyber-amber hover:bg-cyber-amber/20"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-cyber-amber/40 bg-cyber-amber/10 px-3.5 py-1.5 text-xs font-semibold text-cyber-amber hover:bg-cyber-amber/20"
                     >
-                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       Restore
                     </button>
                   ) : null}
@@ -1170,9 +1049,9 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
                     <button
                       type="button"
                       onClick={() => handleDeleteAddedRoom(room.id)}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-cyber-crimson/40 bg-cyber-crimson/10 px-2.5 py-1 text-xs font-semibold text-cyber-crimson hover:bg-cyber-crimson/20"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-cyber-crimson/40 bg-cyber-crimson/10 px-3.5 py-1.5 text-xs font-semibold text-cyber-crimson hover:bg-cyber-crimson/20"
                     >
-                      <Trash2 className="h-3 w-3" aria-hidden="true" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       Delete
                     </button>
                   ) : null}
