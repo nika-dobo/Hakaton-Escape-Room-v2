@@ -5,22 +5,23 @@ export default {
     extend: {
       colors: {
         cyber: {
-          bg: '#07090E',
-          surface: '#0E141F',
-          surfaceElevated: '#131B29',
-          border: '#1E293B',
-          cyan: '#00F0FF',
-          emerald: '#10B981',
+          bg: '#030503',
+          surface: '#070D08',
+          surfaceElevated: '#0C170E',
+          border: '#193B20',
+          cyan: '#4ADE80',
+          emerald: '#22C55E',
           crimson: '#EF4444',
-          amber: '#F59E0B',
-          violet: '#8B5CF6',
-          text: '#F1F5F9',
-          muted: '#94A3B8',
+          amber: '#FACC15',
+          violet: '#38BDF8',
+          text: '#F0FDF4',
+          muted: '#8CA893',
         },
       },
       fontFamily: {
         sans: ['"Space Grotesk"', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        pixel: ['"Silkscreen"', '"JetBrains Mono"', 'monospace'],
       },
       keyframes: {
         shake: {

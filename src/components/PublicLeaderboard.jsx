@@ -93,7 +93,7 @@ export default function PublicLeaderboard({
             <button
               type="button"
               onClick={onStartNewRun}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-cyber-cyan px-4 py-2.5 text-xs font-bold text-slate-950 transition-colors hover:bg-cyan-300"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-cyber-cyan px-4 py-2.5 text-xs font-bold text-slate-950 transition-colors hover:bg-green-300"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Start New Player Run

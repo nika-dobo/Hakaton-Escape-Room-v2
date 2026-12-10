@@ -12,7 +12,7 @@ export default function Navbar({
     <header className="sticky top-0 z-40 w-full border-b border-cyber-border bg-cyber-bg/90 backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-cyber-cyan/40 bg-black shadow-[0_0_16px_rgba(0,240,255,0.2)]">
+          <div className="h-10 w-14 shrink-0 overflow-hidden rounded-md border border-cyber-cyan/60 bg-black shadow-[0_0_16px_rgba(74,222,128,0.28)]">
             <img
               src="/logo.jpg"
               alt="hackathon logo"
@@ -21,7 +21,7 @@ export default function Navbar({
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-base font-bold tracking-tight text-cyber-text sm:text-lg">
+              <span className="font-pixel text-base font-bold tracking-wider text-white sm:text-lg">
                 hackathon
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-cyber-emerald/30 bg-cyber-emerald/10 px-2 py-0.5 font-mono text-[11px] font-medium text-cyber-emerald">
@@ -45,8 +45,8 @@ export default function Navbar({
             aria-current={activeView === 'player' ? 'page' : undefined}
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-all duration-150 ${
               activeView === 'player'
-                ? 'border-cyber-cyan/70 bg-cyber-cyan/15 text-cyber-cyan shadow-[0_0_15px_rgba(0,240,255,0.18)]'
-                : 'border-cyber-border bg-cyber-surface text-cyber-muted hover:border-slate-600 hover:text-cyber-text'
+                ? 'border-cyber-cyan/70 bg-cyber-cyan/15 text-cyber-cyan shadow-[0_0_15px_rgba(74,222,128,0.22)]'
+                : 'border-cyber-border bg-cyber-surface text-cyber-muted hover:border-cyber-cyan/40 hover:text-cyber-text'
             }`}
           >
             <Terminal className="h-4 w-4" aria-hidden="true" />

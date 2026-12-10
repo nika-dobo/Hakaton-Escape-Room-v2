@@ -474,7 +474,7 @@ export default function AdminDashboard({
 
               <button
                 type="submit"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-cyber-cyan px-4 py-2 text-xs font-bold text-slate-950 transition-colors hover:bg-cyan-300"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-cyber-cyan px-4 py-2 text-xs font-bold text-slate-950 transition-colors hover:bg-green-300"
               >
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                 Apply Timer

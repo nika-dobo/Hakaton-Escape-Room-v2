@@ -78,7 +78,7 @@ export default function EntryScreen({
               SYSTEM ACCESS REQUIRED
             </div>
 
-            <h1 className="break-words text-2xl font-bold tracking-tight text-cyber-text sm:text-4xl">
+            <h1 className="break-words font-pixel text-xl font-bold leading-snug tracking-tight text-white sm:text-3xl">
               Escape the 50-Room Web Engineering Gauntlet
             </h1>
 
@@ -116,7 +116,7 @@ export default function EntryScreen({
                   />
                   <button
                     type="submit"
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyber-cyan px-6 py-3 text-sm font-bold text-slate-950 transition-all duration-150 hover:bg-cyan-300 active:scale-[0.98]"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyber-cyan px-6 py-3 text-sm font-bold text-slate-950 transition-all duration-150 hover:bg-green-300 active:scale-[0.98]"
                   >
                     Enter Briefing Room
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -136,6 +136,13 @@ export default function EntryScreen({
           </div>
 
           <div className="min-w-0 space-y-3 lg:col-span-5">
+            <div className="overflow-hidden rounded-xl border border-cyber-cyan/40 bg-black p-2 shadow-[0_0_24px_rgba(74,222,128,0.12)]">
+              <img
+                src="/logo.jpg"
+                alt="GOA Hackathon Matrix Banner"
+                className="h-32 w-full rounded-lg object-cover object-center sm:h-36"
+              />
+            </div>
             <div className="rounded-xl border border-cyber-border bg-cyber-bg/80 p-4">
               <div className="mb-3 flex items-center justify-between border-b border-cyber-border pb-2">
                 <span className="font-mono text-xs font-semibold text-cyber-muted">
