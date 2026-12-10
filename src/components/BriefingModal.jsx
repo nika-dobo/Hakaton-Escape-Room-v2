@@ -8,6 +8,7 @@ import {
   Play,
   ArrowLeft,
   Layers,
+  Lock,
 } from 'lucide-react';
 import { TOTAL_ROOMS } from '../data/rooms';
 import {
@@ -22,6 +23,7 @@ export default function BriefingModal({
   allocatedMinutes,
   scoringSettings,
   totalRooms = TOTAL_ROOMS,
+  isStartAllowed = false,
   onStartGame,
   onLeaveSession,
 }) {
@@ -58,9 +60,16 @@ export default function BriefingModal({
                 </p>
               </div>
             </div>
-            <span className="shrink-0 rounded-lg border border-cyber-cyan/30 bg-cyber-cyan/10 px-3 py-1 font-mono text-xs font-semibold text-cyber-cyan">
-              TIMER PAUSED
-            </span>
+            {isStartAllowed ? (
+              <span className="shrink-0 rounded-lg border border-cyber-cyan/30 bg-cyber-cyan/10 px-3 py-1 font-mono text-xs font-semibold text-cyber-cyan">
+                TIMER PAUSED
+              </span>
+            ) : (
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-cyber-amber/40 bg-cyber-amber/15 px-3 py-1 font-mono text-xs font-semibold text-cyber-amber">
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                WAITING FOR ADMIN
+              </span>
+            )}
           </div>
         </div>
 
@@ -143,6 +152,19 @@ export default function BriefingModal({
             snippet carefully and verify your syntax before hitting Submit.
           </div>
 
+          {!isStartAllowed ? (
+            <div
+              role="status"
+              className="flex items-start gap-3 rounded-xl border border-cyber-amber/40 bg-cyber-amber/10 px-4 py-3 text-sm text-amber-200"
+            >
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-cyber-amber" aria-hidden="true" />
+              <p className="leading-relaxed">
+                Waiting for admin permission to start. Once the admin unlocks the session, the{' '}
+                <strong className="text-white">Start Game</strong> button will activate automatically.
+              </p>
+            </div>
+          ) : null}
+
           <div className="flex flex-col-reverse gap-3 border-t border-cyber-border pt-5 sm:flex-row sm:items-center sm:justify-between">
             <button
               type="button"
@@ -155,11 +177,25 @@ export default function BriefingModal({
 
             <button
               type="button"
+              disabled={!isStartAllowed}
               onClick={onStartGame}
-              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-xl bg-cyber-emerald px-6 py-3 text-base font-bold text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.28)] transition-all duration-150 hover:bg-emerald-400 active:scale-[0.99] sm:w-auto sm:px-8"
+              className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-xl px-6 py-3 text-base font-bold transition-all duration-150 sm:w-auto sm:px-8 ${
+                isStartAllowed
+                  ? 'bg-cyber-emerald text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.28)] hover:bg-emerald-400 active:scale-[0.99]'
+                  : 'cursor-not-allowed border border-cyber-amber/30 bg-cyber-surface text-cyber-amber/80 opacity-75'
+              }`}
             >
-              <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-              Start Game
+              {isStartAllowed ? (
+                <>
+                  <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                  Start Game
+                </>
+              ) : (
+                <>
+                  <Lock className="h-4 w-4" aria-hidden="true" />
+                  Waiting for Admin...
+                </>
+              )}
             </button>
           </div>
         </div>

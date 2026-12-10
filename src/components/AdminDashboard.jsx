@@ -11,6 +11,7 @@ import {
   AlertOctagon,
   Sliders,
   Lock,
+  Unlock,
   Wifi,
   Copy,
   Check,
@@ -82,6 +83,7 @@ export default function AdminDashboard({
   storeState,
   onUpdateTimer,
   onToggleGlobalPause,
+  onToggleStartAllowed,
   onUpdateScoring,
   onUpdateQuestions,
   onAdjustScore,
@@ -93,6 +95,7 @@ export default function AdminDashboard({
   const scoring = getScoringSettings(storeState);
   const totalRooms = getTotalRooms(storeState.questions);
   const isGlobalPaused = Boolean(storeState.settings?.isPaused);
+  const isStartAllowed = Boolean(storeState.settings?.isStartAllowed);
   const [activeTab, setActiveTab] = useState('operatives');
   const [now, setNow] = useState(() => Date.now());
   const [durationInput, setDurationInput] = useState(
@@ -163,6 +166,16 @@ export default function AdminDashboard({
     const pausedNow = onToggleGlobalPause();
     showNotice(
       pausedNow ? 'All active player timers paused.' : 'All active player timers resumed.'
+    );
+  };
+
+  const handleToggleStartAllowed = () => {
+    if (!onToggleStartAllowed) return;
+    const allowedNow = onToggleStartAllowed();
+    showNotice(
+      allowedNow
+        ? 'Players are now allowed to start the game.'
+        : 'Player start locked — waiting players cannot begin until allowed.'
     );
   };
 
@@ -477,6 +490,17 @@ export default function AdminDashboard({
             <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-cyber-text">
               <Sliders className="h-4 w-4 text-cyber-cyan" aria-hidden="true" />
               Global Timer Configuration
+              {isStartAllowed ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-cyber-emerald/50 bg-cyber-emerald/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-cyber-emerald">
+                  <Unlock className="h-3 w-3" aria-hidden="true" />
+                  START ALLOWED
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full border border-cyber-amber/50 bg-cyber-amber/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-cyber-amber">
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                  START LOCKED
+                </span>
+              )}
               {isGlobalPaused ? (
                 <span className="inline-flex items-center gap-1 rounded-full border border-cyber-amber/50 bg-cyber-amber/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-cyber-amber">
                   <Pause className="h-3 w-3" aria-hidden="true" />
@@ -539,6 +563,29 @@ export default function AdminDashboard({
           </form>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleToggleStartAllowed}
+              aria-pressed={isStartAllowed}
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition-colors ${
+                isStartAllowed
+                  ? 'border-cyber-amber/50 bg-cyber-amber/15 text-cyber-amber hover:bg-cyber-amber/25'
+                  : 'border-cyber-emerald/60 bg-cyber-emerald text-slate-950 shadow-[0_0_20px_rgba(16,185,129,0.25)] hover:bg-emerald-400'
+              }`}
+            >
+              {isStartAllowed ? (
+                <>
+                  <Lock className="h-4 w-4" aria-hidden="true" />
+                  Lock Player Start
+                </>
+              ) : (
+                <>
+                  <Unlock className="h-4 w-4" aria-hidden="true" />
+                  Allow Players to Start
+                </>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={handleToggleGlobalPause}

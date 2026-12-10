@@ -19,6 +19,7 @@ function createInitialState() {
       adminPasswordHash: 'admin123',
       isPaused: false,
       pausedAt: null,
+      isStartAllowed: false,
       updatedAt: 0,
     },
     questions: {
@@ -295,6 +296,10 @@ function applyClientSyncMeta(state, syncMeta) {
           : Boolean(next.settings.isPaused))
           ? Number(incSettings.pausedAt) || next.settings.pausedAt || Date.now()
           : null,
+      isStartAllowed:
+        incSettings.isStartAllowed !== undefined
+          ? Boolean(incSettings.isStartAllowed)
+          : Boolean(next.settings.isStartAllowed),
       updatedAt: Number(incSettings.updatedAt),
     };
     changed = true;
@@ -860,6 +865,16 @@ export default async function handler(req, res) {
             }
           }
         }
+      } else if (action.type === 'TOGGLE_START_ALLOWED') {
+        const nextAllowed =
+          typeof action.isStartAllowed === 'boolean'
+            ? action.isStartAllowed
+            : !Boolean(state.settings?.isStartAllowed);
+        state.settings = {
+          ...state.settings,
+          isStartAllowed: nextAllowed,
+          updatedAt: Math.max(now, Number(action._sync?.settings?.updatedAt) || 0),
+        };
       } else if (action.type === 'UPDATE_QUESTIONS' && action.questions) {
         state.questions = normalizeQuestionsState(
           action.questions,

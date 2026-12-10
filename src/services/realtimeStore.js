@@ -43,6 +43,7 @@ function createDefaultState() {
       adminPasswordHash: DEFAULT_ADMIN_PASSWORD,
       isPaused: false,
       pausedAt: null,
+      isStartAllowed: false,
       updatedAt: 0,
     },
     questions: {
@@ -546,6 +547,10 @@ function mergeIncomingState(incoming, options = {}) {
           : Boolean(currentState.settings?.isPaused))
           ? Number(incoming.settings.pausedAt) || currentState.settings?.pausedAt || Date.now()
           : null,
+      isStartAllowed:
+        incoming.settings.isStartAllowed !== undefined
+          ? Boolean(incoming.settings.isStartAllowed)
+          : Boolean(currentState.settings?.isStartAllowed),
       updatedAt: incSettingsUpdated,
     };
 
@@ -1191,6 +1196,9 @@ export function startPlayerGame(playerId) {
   const alreadyStarted =
     Boolean(existing.startTime) &&
     ((Number(existing.currentRoom) || 1) > 1 || (Number(existing.completedRooms) || 0) > 0);
+  if (!alreadyStarted && !currentState.settings?.isStartAllowed) {
+    return null;
+  }
   const globallyPaused = Boolean(currentState.settings?.isPaused);
 
   if (alreadyStarted) {
@@ -1770,6 +1778,38 @@ export function toggleGlobalTimerPause(forcePaused) {
   });
   pushFullStateToCloudDb(nextState);
   return nextPaused;
+}
+
+export function toggleStartAllowed(forceAllowed) {
+  const now = Date.now();
+  const nextAllowed =
+    typeof forceAllowed === 'boolean'
+      ? forceAllowed
+      : !Boolean(currentState.settings?.isStartAllowed);
+
+  const nextSettings = {
+    ...currentState.settings,
+    isStartAllowed: nextAllowed,
+    updatedAt: now,
+  };
+
+  const nextState = {
+    ...currentState,
+    settings: nextSettings,
+    revision: currentState.revision + 1,
+  };
+
+  lastMutationAt = now;
+  currentState = nextState;
+  saveLocalState(nextState);
+  broadcastLocal(nextState);
+  emitChange();
+  postServerAction({
+    type: 'TOGGLE_START_ALLOWED',
+    isStartAllowed: nextAllowed,
+  });
+  pushFullStateToCloudDb(nextState);
+  return nextAllowed;
 }
 
 export function removePlayerSession(playerId) {

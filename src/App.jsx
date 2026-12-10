@@ -26,6 +26,7 @@ import {
   markPlayerTimeout,
   updateGlobalTimerSettings,
   toggleGlobalTimerPause,
+  toggleStartAllowed,
   updateScoringSettings,
   updateQuestions,
   adjustPlayerScore,
@@ -190,6 +191,7 @@ export default function App() {
               storeState={storeState}
               onUpdateTimer={updateGlobalTimerSettings}
               onToggleGlobalPause={toggleGlobalTimerPause}
+              onToggleStartAllowed={toggleStartAllowed}
               onUpdateScoring={updateScoringSettings}
               onUpdateQuestions={updateQuestions}
               onAdjustScore={adjustPlayerScore}
@@ -227,6 +229,7 @@ export default function App() {
             allocatedMinutes={globalMinutes}
             scoringSettings={scoringSettings}
             totalRooms={getTotalRooms(storeState.questions)}
+            isStartAllowed={Boolean(storeState.settings?.isStartAllowed)}
             onStartGame={() => startPlayerGame(currentPlayer.id)}
             onLeaveSession={handleLeaveSession}
           />
