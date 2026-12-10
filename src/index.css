@@ -11,27 +11,20 @@
 
   body {
     font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-    background-color: #030503;
-    color: #f0fdf4;
+    background-color: #070b09;
+    color: #ecfdf5;
     min-height: 100vh;
     overflow-x: hidden;
     background-image:
-      radial-gradient(circle at 18% 12%, rgba(74, 222, 128, 0.1), transparent 38%),
-      radial-gradient(circle at 82% 85%, rgba(34, 197, 94, 0.08), transparent 40%),
-      repeating-linear-gradient(
-        0deg,
-        rgba(0, 0, 0, 0.14) 0px,
-        rgba(0, 0, 0, 0.14) 1px,
-        transparent 1px,
-        transparent 3px
-      ),
-      linear-gradient(to right, rgba(34, 197, 94, 0.12) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(34, 197, 94, 0.12) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 100% 3px, 44px 44px, 44px 44px;
+      radial-gradient(circle at 18% 14%, rgba(52, 211, 153, 0.08), transparent 40%),
+      radial-gradient(circle at 82% 84%, rgba(16, 185, 129, 0.06), transparent 42%),
+      linear-gradient(to right, rgba(52, 211, 153, 0.065) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(52, 211, 153, 0.065) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
   }
 
   *:focus-visible {
-    outline: 2px solid #4ade80;
+    outline: 2px solid #34d399;
     outline-offset: 2px;
   }
 }
@@ -41,17 +34,16 @@
 }
 
 .cyber-panel {
-  background: rgba(7, 13, 8, 0.94);
-  border: 1px solid rgba(74, 222, 128, 0.32);
+  background: rgba(13, 21, 17, 0.92);
+  border: 1px solid rgba(52, 211, 153, 0.22);
   box-shadow:
-    0 0 0 1px rgba(74, 222, 128, 0.08),
-    4px 4px 0px rgba(20, 83, 45, 0.85),
-    0 20px 50px -12px rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(10px);
+    0 0 0 1px rgba(52, 211, 153, 0.06),
+    0 18px 44px -12px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(12px);
 }
 
 .cyber-grid-border {
-  border: 1px solid #193b20;
+  border: 1px solid #1f3328;
 }
 
 /* Custom subtle scrollbars for code snippets and tables */
@@ -61,16 +53,16 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #030503;
+  background: #070b09;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #193b20;
-  border-radius: 2px;
+  background: #1f3328;
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #22c55e;
+  background: #34d399;
 }
 
 @media (prefers-reduced-motion: reduce) {

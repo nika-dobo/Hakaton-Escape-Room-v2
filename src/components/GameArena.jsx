@@ -350,7 +350,7 @@ export default function GameArena({
             <button
               type="button"
               onClick={onOpenLeaderboard}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyber-cyan px-6 py-3 text-sm font-bold text-slate-950 transition-colors hover:bg-green-300"
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyber-cyan px-6 py-3 text-sm font-bold text-slate-950 transition-colors hover:bg-emerald-300"
             >
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               View Live Leaderboard
@@ -711,7 +711,7 @@ export default function GameArena({
 
             <button
               type="submit"
-              className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-cyber-cyan px-6 py-3 text-sm font-bold text-slate-950 transition-all duration-150 hover:bg-green-300 active:scale-[0.98]"
+              className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-cyber-cyan px-6 py-3 text-sm font-bold text-slate-950 transition-all duration-150 hover:bg-emerald-300 active:scale-[0.98]"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
               Submit

@@ -5,17 +5,17 @@ export default {
     extend: {
       colors: {
         cyber: {
-          bg: '#030503',
-          surface: '#070D08',
-          surfaceElevated: '#0C170E',
-          border: '#193B20',
-          cyan: '#4ADE80',
-          emerald: '#22C55E',
-          crimson: '#EF4444',
-          amber: '#FACC15',
-          violet: '#38BDF8',
-          text: '#F0FDF4',
-          muted: '#8CA893',
+          bg: '#070B09',
+          surface: '#0D1511',
+          surfaceElevated: '#131F19',
+          border: '#1F3328',
+          cyan: '#34D399',
+          emerald: '#10B981',
+          crimson: '#F87171',
+          amber: '#FBBF24',
+          violet: '#60A5FA',
+          text: '#ECFDF5',
+          muted: '#94B0A0',
         },
       },
       fontFamily: {

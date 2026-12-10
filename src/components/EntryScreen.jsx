@@ -116,7 +116,7 @@ export default function EntryScreen({
                   />
                   <button
                     type="submit"
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyber-cyan px-6 py-3 text-sm font-bold text-slate-950 transition-all duration-150 hover:bg-green-300 active:scale-[0.98]"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyber-cyan px-6 py-3 text-sm font-bold text-slate-950 transition-all duration-150 hover:bg-emerald-300 active:scale-[0.98]"
                   >
                     Enter Briefing Room
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -136,7 +136,7 @@ export default function EntryScreen({
           </div>
 
           <div className="min-w-0 space-y-3 lg:col-span-5">
-            <div className="overflow-hidden rounded-xl border border-cyber-cyan/40 bg-black p-2 shadow-[0_0_24px_rgba(74,222,128,0.12)]">
+            <div className="overflow-hidden rounded-xl border border-cyber-cyan/30 bg-black/90 p-2 shadow-[0_0_20px_rgba(52,211,153,0.1)]">
               <img
                 src="/logo.jpg"
                 alt="GOA Hackathon Matrix Banner"

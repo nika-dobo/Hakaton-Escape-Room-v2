@@ -12,7 +12,7 @@ export default function Navbar({
     <header className="sticky top-0 z-40 w-full border-b border-cyber-border bg-cyber-bg/90 backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="h-10 w-14 shrink-0 overflow-hidden rounded-md border border-cyber-cyan/60 bg-black shadow-[0_0_16px_rgba(74,222,128,0.28)]">
+          <div className="h-10 w-14 shrink-0 overflow-hidden rounded-md border border-cyber-cyan/45 bg-black shadow-[0_0_14px_rgba(52,211,153,0.18)]">
             <img
               src="/logo.jpg"
               alt="hackathon logo"
@@ -45,7 +45,7 @@ export default function Navbar({
             aria-current={activeView === 'player' ? 'page' : undefined}
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-all duration-150 ${
               activeView === 'player'
-                ? 'border-cyber-cyan/70 bg-cyber-cyan/15 text-cyber-cyan shadow-[0_0_15px_rgba(74,222,128,0.22)]'
+                ? 'border-cyber-cyan/60 bg-cyber-cyan/15 text-cyber-cyan shadow-[0_0_14px_rgba(52,211,153,0.16)]'
                 : 'border-cyber-border bg-cyber-surface text-cyber-muted hover:border-cyber-cyan/40 hover:text-cyber-text'
             }`}
           >
