@@ -9,10 +9,14 @@ import {
   Check,
   Search,
   Layers,
+  LayoutTemplate,
+  CopyPlus,
+  Play,
 } from 'lucide-react';
 import {
   ROOMS,
   PRESET_QUESTIONS,
+  getAllBlueprints,
   getEffectiveRooms,
   getRoomDifficulty,
 } from '../data/rooms';
@@ -48,14 +52,37 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
   const [roomDiffFilter, setRoomDiffFilter] = useState('All');
   const [confirmResetAll, setConfirmResetAll] = useState(false);
 
+  // Blueprint states
+  const [showBlueprintBuilder, setShowBlueprintBuilder] = useState(false);
+  const [bpName, setBpName] = useState('');
+  const [bpDesc, setBpDesc] = useState('');
+  const [bpDiff, setBpDiff] = useState('Mixed');
+  const [bpRooms, setBpRooms] = useState([]);
+  const [bpError, setBpError] = useState('');
+  const [bpCustomQ, setBpCustomQ] = useState({
+    category: 'JavaScript',
+    difficulty: 'Medium',
+    question: '',
+    codeSnippet: '',
+    answer: '',
+    hint: '',
+  });
+
+  const baseRoomsCount =
+    Array.isArray(questionsState?.baseRooms) && questionsState.baseRooms.length > 0
+      ? questionsState.baseRooms.length
+      : ROOMS.length;
   const effectiveRooms = useMemo(() => getEffectiveRooms(questionsState), [questionsState]);
+  const allBlueprints = useMemo(() => getAllBlueprints(questionsState), [questionsState]);
+  const activeBlueprintId = questionsState?.activeBlueprintId || 'default-50';
   const overrides = questionsState?.overrides || {};
   const added = Array.isArray(questionsState?.added) ? questionsState.added : [];
+  const customBlueprints = Array.isArray(questionsState?.blueprints) ? questionsState.blueprints : [];
 
   const nextNewRoomId = useMemo(() => {
-    const maxId = effectiveRooms.reduce((m, r) => Math.max(m, Number(r.id) || 0), ROOMS.length);
+    const maxId = effectiveRooms.reduce((m, r) => Math.max(m, Number(r.id) || 0), baseRoomsCount);
     return maxId + 1;
-  }, [effectiveRooms]);
+  }, [effectiveRooms, baseRoomsCount]);
 
   const editedCount = Object.keys(overrides).length;
   const addedCount = added.length;
@@ -122,7 +149,7 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
     }
 
     const targetId = Number(form.targetRoomId) || 1;
-    if (targetId > ROOMS.length) {
+    if (targetId > baseRoomsCount) {
       const nextAdded = added.map((r) => (Number(r.id) === targetId ? { ...r, ...payload, id: targetId } : r));
       onUpdateQuestions({ overrides, added: nextAdded });
       onNotify?.(`Updated custom Room ${targetId}.`);
@@ -209,10 +236,165 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
   };
 
   const handleResetAllQuestions = () => {
-    onUpdateQuestions({ overrides: {}, added: [] });
+    onUpdateQuestions({
+      baseRooms: null,
+      overrides: {},
+      added: [],
+      activeBlueprintId: 'default-50',
+    });
     setForm(EMPTY_FORM);
     setConfirmResetAll(false);
     onNotify?.('All questions restored to default 50 rooms.');
+  };
+
+  const handleApplyBlueprint = (bp) => {
+    onUpdateQuestions({
+      baseRooms: bp.id === 'default-50' ? null : bp.rooms.map((r, i) => ({ ...r, id: i + 1 })),
+      overrides: {},
+      added: [],
+      activeBlueprintId: bp.id,
+    });
+    setForm(EMPTY_FORM);
+    onNotify?.(`Applied blueprint "${bp.name}" (${bp.rooms.length} rooms).`);
+  };
+
+  const handleAppendBlueprint = (bp) => {
+    let cursor = nextNewRoomId;
+    const appended = bp.rooms.map((r) => ({
+      ...r,
+      id: cursor++,
+    }));
+    onUpdateQuestions({
+      overrides,
+      added: [...added, ...appended],
+    });
+    onNotify?.(`Appended ${appended.length} rooms from "${bp.name}".`);
+  };
+
+  const handleDeleteBlueprint = (bpId, bpName) => {
+    const nextBlueprints = customBlueprints.filter((b) => b.id !== bpId);
+    onUpdateQuestions({
+      overrides,
+      added,
+      blueprints: nextBlueprints,
+      activeBlueprintId: activeBlueprintId === bpId ? 'custom-snapshot' : activeBlueprintId,
+    });
+    onNotify?.(`Deleted blueprint "${bpName}".`);
+  };
+
+  const handleOpenSnapshotBuilder = () => {
+    setBpName(`Custom Blueprint (${effectiveRooms.length} Rooms)`);
+    setBpDesc('Snapshot of current active rooms and customizations.');
+    setBpDiff('Mixed');
+    setBpRooms(
+      effectiveRooms.map((r, idx) => ({
+        id: idx + 1,
+        category: r.category || 'JavaScript',
+        difficulty: getRoomDifficulty(r),
+        question: r.question,
+        codeSnippet: r.codeSnippet || '',
+        answer: r.answer,
+        acceptedAnswers: r.acceptedAnswers || [r.answer],
+        hint: r.hint || '',
+      }))
+    );
+    setBpError('');
+    setShowBlueprintBuilder(true);
+  };
+
+  const handleOpenEmptyBuilder = () => {
+    setBpName('');
+    setBpDesc('');
+    setBpDiff('Mixed');
+    setBpRooms([]);
+    setBpError('');
+    setShowBlueprintBuilder(true);
+  };
+
+  const handleAddPresetToBlueprint = (preset) => {
+    setBpRooms((prev) => [
+      ...prev,
+      {
+        id: prev.length + 1,
+        category: preset.category,
+        difficulty: preset.difficulty,
+        question: preset.question,
+        codeSnippet: preset.codeSnippet || '',
+        answer: preset.answer,
+        acceptedAnswers: preset.acceptedAnswers || [preset.answer],
+        hint: preset.hint || '',
+      },
+    ]);
+  };
+
+  const handleAddCustomToBlueprint = () => {
+    if (!bpCustomQ.question.trim() || !bpCustomQ.answer.trim()) {
+      setBpError('Question and Answer are required to add a room to the blueprint.');
+      return;
+    }
+    setBpRooms((prev) => [
+      ...prev,
+      {
+        id: prev.length + 1,
+        category: bpCustomQ.category,
+        difficulty: bpCustomQ.difficulty,
+        question: bpCustomQ.question.trim(),
+        codeSnippet: bpCustomQ.codeSnippet || '',
+        answer: bpCustomQ.answer.trim(),
+        acceptedAnswers: [bpCustomQ.answer.trim()],
+        hint: bpCustomQ.hint.trim(),
+      },
+    ]);
+    setBpCustomQ({
+      category: 'JavaScript',
+      difficulty: 'Medium',
+      question: '',
+      codeSnippet: '',
+      answer: '',
+      hint: '',
+    });
+    setBpError('');
+  };
+
+  const handleSaveNewBlueprint = (applyImmediately = false) => {
+    const trimmedName = bpName.trim();
+    if (!trimmedName) {
+      setBpError('Please enter a Blueprint name.');
+      return;
+    }
+    if (bpRooms.length === 0) {
+      setBpError('Add at least 1 question to the Blueprint before saving.');
+      return;
+    }
+    const newBp = {
+      id: `bp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: trimmedName,
+      description: bpDesc.trim() || `${bpRooms.length}-room custom challenge blueprint.`,
+      difficulty: bpDiff,
+      isBuiltIn: false,
+      createdAt: Date.now(),
+      rooms: bpRooms.map((r, i) => ({ ...r, id: i + 1 })),
+    };
+    const nextBlueprints = [...customBlueprints, newBp];
+    if (applyImmediately) {
+      onUpdateQuestions({
+        baseRooms: newBp.rooms,
+        overrides: {},
+        added: [],
+        blueprints: nextBlueprints,
+        activeBlueprintId: newBp.id,
+      });
+      onNotify?.(`Created and applied blueprint "${newBp.name}" (${newBp.rooms.length} rooms).`);
+    } else {
+      onUpdateQuestions({
+        overrides,
+        added,
+        blueprints: nextBlueprints,
+      });
+      onNotify?.(`Saved new blueprint "${newBp.name}" (${newBp.rooms.length} rooms).`);
+    }
+    setShowBlueprintBuilder(false);
+    setBpError('');
   };
 
   return (
@@ -236,7 +418,7 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
             </div>
           </div>
 
-          {editedCount > 0 || addedCount > 0 ? (
+          {editedCount > 0 || addedCount > 0 || questionsState?.baseRooms ? (
             confirmResetAll ? (
               <div className="flex items-center gap-2">
                 <button
@@ -265,6 +447,311 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
               </button>
             )
           ) : null}
+        </div>
+      </div>
+
+      {/* Question Blueprints (Templates & Custom Sets) */}
+      <div className="cyber-panel rounded-2xl p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-cyber-border pb-4">
+          <div className="flex items-center gap-2.5">
+            <LayoutTemplate className="h-5 w-5 text-cyber-cyan" aria-hidden="true" />
+            <div>
+              <h3 className="text-base font-bold text-cyber-text">
+                Question Blueprints ({allBlueprints.length})
+              </h3>
+              <p className="text-xs text-cyber-muted">
+                Apply a ready-made blueprint or create your own reusable room blueprint.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleOpenSnapshotBuilder}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-cyber-border bg-cyber-surface px-3 py-1.5 text-xs font-semibold text-cyber-text hover:border-cyber-cyan/50 hover:text-cyber-cyan"
+            >
+              <CopyPlus className="h-3.5 w-3.5" aria-hidden="true" />
+              Save Current as Blueprint
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenEmptyBuilder}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-cyber-cyan px-3.5 py-1.5 text-xs font-bold text-slate-950 transition-colors hover:bg-emerald-300"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Create New Blueprint
+            </button>
+          </div>
+        </div>
+
+        {showBlueprintBuilder ? (
+          <div className="mb-5 rounded-xl border border-cyber-cyan/40 bg-cyber-bg/90 p-4 sm:p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <h4 className="text-sm font-bold text-cyber-cyan">New Blueprint Builder</h4>
+              <button
+                type="button"
+                onClick={() => setShowBlueprintBuilder(false)}
+                className="text-xs text-cyber-muted hover:text-cyber-text"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-cyber-muted">
+                  Blueprint Name *
+                </label>
+                <input
+                  type="text"
+                  value={bpName}
+                  onChange={(e) => {
+                    setBpName(e.target.value);
+                    if (bpError) setBpError('');
+                  }}
+                  placeholder="e.g. Junior JS Round 1"
+                  className="min-h-[38px] w-full rounded-lg border border-cyber-border bg-cyber-surface px-3 py-1.5 text-xs text-cyber-text focus:border-cyber-cyan focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-cyber-muted">
+                  Description
+                </label>
+                <input
+                  type="text"
+                  value={bpDesc}
+                  onChange={(e) => setBpDesc(e.target.value)}
+                  placeholder="Short summary..."
+                  className="min-h-[38px] w-full rounded-lg border border-cyber-border bg-cyber-surface px-3 py-1.5 text-xs text-cyber-text focus:border-cyber-cyan focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-cyber-muted">
+                  Difficulty Tag
+                </label>
+                <select
+                  value={bpDiff}
+                  onChange={(e) => setBpDiff(e.target.value)}
+                  className="min-h-[38px] w-full rounded-lg border border-cyber-border bg-cyber-surface px-3 py-1.5 text-xs text-cyber-text focus:border-cyber-cyan focus:outline-none"
+                >
+                  <option value="Easy">Easy</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Hard">Hard</option>
+                  <option value="Mixed">Mixed</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <div className="space-y-3 rounded-lg border border-cyber-border bg-cyber-surface/50 p-3">
+                <div className="text-xs font-bold text-cyber-text">
+                  Add Custom Question to Blueprint
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={bpCustomQ.category}
+                    onChange={(e) => setBpCustomQ((p) => ({ ...p, category: e.target.value }))}
+                    className="rounded-lg border border-cyber-border bg-cyber-bg px-2.5 py-1.5 text-xs text-cyber-text"
+                  >
+                    <option value="HTML">HTML</option>
+                    <option value="CSS">CSS</option>
+                    <option value="JavaScript">JavaScript</option>
+                    <option value="Custom">Custom</option>
+                  </select>
+                  <select
+                    value={bpCustomQ.difficulty}
+                    onChange={(e) => setBpCustomQ((p) => ({ ...p, difficulty: e.target.value }))}
+                    className="rounded-lg border border-cyber-border bg-cyber-bg px-2.5 py-1.5 text-xs text-cyber-text"
+                  >
+                    <option value="Easy">Easy</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Hard">Hard</option>
+                  </select>
+                </div>
+                <input
+                  type="text"
+                  value={bpCustomQ.question}
+                  onChange={(e) => setBpCustomQ((p) => ({ ...p, question: e.target.value }))}
+                  placeholder="Blueprint question prompt..."
+                  className="w-full rounded-lg border border-cyber-border bg-cyber-bg px-2.5 py-1.5 text-xs text-cyber-text"
+                />
+                <input
+                  type="text"
+                  value={bpCustomQ.answer}
+                  onChange={(e) => setBpCustomQ((p) => ({ ...p, answer: e.target.value }))}
+                  placeholder="Exact answer..."
+                  className="w-full rounded-lg border border-cyber-border bg-cyber-bg px-2.5 py-1.5 font-mono text-xs text-cyber-text"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddCustomToBlueprint}
+                  className="inline-flex items-center gap-1 rounded-lg border border-cyber-cyan/50 bg-cyber-cyan/15 px-3 py-1.5 text-xs font-semibold text-cyber-cyan hover:bg-cyber-cyan/25"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Add Question to Blueprint
+                </button>
+
+                <div className="border-t border-cyber-border pt-2">
+                  <div className="mb-1.5 text-[11px] font-semibold text-cyber-muted">
+                    Quick-add from Ready-Made Presets:
+                  </div>
+                  <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+                    {PRESET_QUESTIONS.map((p) => (
+                      <button
+                        key={p.presetId}
+                        type="button"
+                        onClick={() => handleAddPresetToBlueprint(p)}
+                        className="rounded border border-cyber-border bg-cyber-bg px-2 py-1 text-[10px] text-cyber-muted hover:border-cyber-cyan/50 hover:text-cyber-text"
+                      >
+                        + [{p.difficulty}] {p.title}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col justify-between rounded-lg border border-cyber-border bg-cyber-surface/50 p-3">
+                <div>
+                  <div className="mb-2 flex items-center justify-between text-xs font-bold text-cyber-text">
+                    <span>Blueprint Rooms ({bpRooms.length})</span>
+                    {bpRooms.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setBpRooms([])}
+                        className="text-[11px] font-medium text-cyber-crimson hover:underline"
+                      >
+                        Clear All
+                      </button>
+                    ) : null}
+                  </div>
+                  <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                    {bpRooms.length === 0 ? (
+                      <p className="py-6 text-center text-xs text-cyber-muted">
+                        No questions yet. Add custom questions or pick presets on the left.
+                      </p>
+                    ) : (
+                      bpRooms.map((r, i) => (
+                        <div
+                          key={i}
+                          className="flex items-center justify-between gap-2 rounded border border-cyber-border bg-cyber-bg px-2.5 py-1.5 text-xs"
+                        >
+                          <span className="truncate text-cyber-text">
+                            <span className="font-mono font-bold text-cyber-cyan">#{i + 1}</span>{' '}
+                            [{r.difficulty}] {r.question}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setBpRooms((prev) => prev.filter((_, idx) => idx !== i))
+                            }
+                            className="shrink-0 text-cyber-crimson hover:text-red-300"
+                            aria-label="Remove from blueprint"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {bpError ? (
+              <p role="alert" className="mt-2 text-xs font-semibold text-cyber-crimson">
+                {bpError}
+              </p>
+            ) : null}
+
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => handleSaveNewBlueprint(false)}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-cyber-cyan/50 bg-cyber-cyan/15 px-3.5 py-1.5 text-xs font-bold text-cyber-cyan hover:bg-cyber-cyan/25"
+              >
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                Save Blueprint
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSaveNewBlueprint(true)}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-cyber-emerald px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+              >
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                Save &amp; Apply Now
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {allBlueprints.map((bp) => {
+            const isActive = activeBlueprintId === bp.id;
+            return (
+              <div
+                key={bp.id}
+                className={`flex flex-col justify-between rounded-xl border p-4 ${
+                  isActive
+                    ? 'border-cyber-cyan/60 bg-cyber-cyan/5'
+                    : 'border-cyber-border bg-cyber-bg/80'
+                }`}
+              >
+                <div>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold text-cyber-cyan">
+                      {bp.rooms.length} Rooms
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {isActive ? (
+                        <span className="rounded border border-cyber-emerald/50 bg-cyber-emerald/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyber-emerald">
+                          ACTIVE
+                        </span>
+                      ) : null}
+                      <span
+                        className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${getDifficultyBadgeClass(
+                          bp.difficulty
+                        )}`}
+                      >
+                        {bp.difficulty}
+                      </span>
+                    </div>
+                  </div>
+                  <h4 className="text-sm font-bold text-cyber-text">{bp.name}</h4>
+                  <p className="mt-1 text-xs text-cyber-muted">{bp.description}</p>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-cyber-border/70 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => handleApplyBlueprint(bp)}
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-cyber-cyan/15 px-2.5 py-1.5 text-[11px] font-bold text-cyber-cyan hover:bg-cyber-cyan/25"
+                  >
+                    <Play className="h-3 w-3" aria-hidden="true" />
+                    Apply
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAppendBlueprint(bp)}
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-cyber-border bg-cyber-surface px-2.5 py-1.5 text-[11px] font-medium text-cyber-muted hover:text-cyber-text"
+                  >
+                    <Plus className="h-3 w-3" aria-hidden="true" />
+                    Append
+                  </button>
+                  {!bp.isBuiltIn ? (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteBlueprint(bp.id, bp.name)}
+                      className="inline-flex items-center justify-center rounded-lg border border-cyber-crimson/40 bg-cyber-crimson/10 p-1.5 text-cyber-crimson hover:bg-cyber-crimson/20"
+                      aria-label={`Delete blueprint ${bp.name}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -589,7 +1076,7 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
           {filteredRooms.map((room) => {
             const diff = getRoomDifficulty(room);
             const isOverridden = Boolean(overrides[String(room.id)]);
-            const isCustomAdded = Number(room.id) > ROOMS.length;
+            const isCustomAdded = Number(room.id) > baseRoomsCount;
 
             return (
               <div

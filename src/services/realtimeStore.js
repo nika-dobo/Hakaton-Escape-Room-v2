@@ -46,8 +46,11 @@ function createDefaultState() {
       updatedAt: 0,
     },
     questions: {
+      baseRooms: null,
       overrides: {},
       added: [],
+      blueprints: [],
+      activeBlueprintId: 'default-50',
       updatedAt: 0,
     },
     lanUrls: [],
@@ -415,11 +418,26 @@ function mergeIncomingState(incoming, options = {}) {
       questions:
         Number(incoming.questions?.updatedAt || 0) >= Number(currentState.questions?.updatedAt || 0)
           ? {
+              baseRooms:
+                Array.isArray(incoming.questions?.baseRooms) && incoming.questions.baseRooms.length > 0
+                  ? incoming.questions.baseRooms
+                  : null,
               overrides: incoming.questions?.overrides || {},
               added: Array.isArray(incoming.questions?.added) ? incoming.questions.added : [],
+              blueprints: Array.isArray(incoming.questions?.blueprints)
+                ? incoming.questions.blueprints
+                : [],
+              activeBlueprintId: incoming.questions?.activeBlueprintId || 'default-50',
               updatedAt: Number(incoming.questions?.updatedAt) || 0,
             }
-          : currentState.questions || { overrides: {}, added: [], updatedAt: 0 },
+          : currentState.questions || {
+              baseRooms: null,
+              overrides: {},
+              added: [],
+              blueprints: [],
+              activeBlueprintId: 'default-50',
+              updatedAt: 0,
+            },
       lanUrls: Array.isArray(incoming.lanUrls) ? incoming.lanUrls : currentState.lanUrls || [],
       revision: Math.max(currentState.revision + 1, Number(incoming.revision) || 1),
       resetEpoch: incomingEpoch,
@@ -595,16 +613,36 @@ function mergeIncomingState(incoming, options = {}) {
       : currentState.activeCount ||
         Object.values(nextPlayers).filter((p) => p.status === 'active').length;
 
-  const curQuestions = currentState.questions || { overrides: {}, added: [], updatedAt: 0 };
-  const incQuestions = incoming.questions || { overrides: {}, added: [], updatedAt: 0 };
+  const curQuestions = currentState.questions || {
+    baseRooms: null,
+    overrides: {},
+    added: [],
+    blueprints: [],
+    activeBlueprintId: 'default-50',
+    updatedAt: 0,
+  };
+  const incQuestions = incoming.questions || {
+    baseRooms: null,
+    overrides: {},
+    added: [],
+    blueprints: [],
+    activeBlueprintId: 'default-50',
+    updatedAt: 0,
+  };
   const nextQuestions =
     (Number(incQuestions.updatedAt) || 0) > (Number(curQuestions.updatedAt) || 0)
       ? {
+          baseRooms:
+            Array.isArray(incQuestions.baseRooms) && incQuestions.baseRooms.length > 0
+              ? incQuestions.baseRooms
+              : null,
           overrides:
             incQuestions.overrides && typeof incQuestions.overrides === 'object'
               ? incQuestions.overrides
               : {},
           added: Array.isArray(incQuestions.added) ? incQuestions.added : [],
+          blueprints: Array.isArray(incQuestions.blueprints) ? incQuestions.blueprints : [],
+          activeBlueprintId: incQuestions.activeBlueprintId || 'default-50',
           updatedAt: Number(incQuestions.updatedAt) || 0,
         }
       : curQuestions;
@@ -1810,12 +1848,31 @@ export function resetAllSessions() {
 
 export function updateQuestions(nextQuestions) {
   const now = Date.now();
+  const prevQ = currentState.questions || {};
   const normalized = {
+    baseRooms:
+      nextQuestions?.baseRooms !== undefined
+        ? Array.isArray(nextQuestions.baseRooms) && nextQuestions.baseRooms.length > 0
+          ? nextQuestions.baseRooms
+          : null
+        : prevQ.baseRooms || null,
     overrides:
       nextQuestions?.overrides && typeof nextQuestions.overrides === 'object'
         ? nextQuestions.overrides
         : {},
     added: Array.isArray(nextQuestions?.added) ? nextQuestions.added : [],
+    blueprints:
+      nextQuestions?.blueprints !== undefined
+        ? Array.isArray(nextQuestions.blueprints)
+          ? nextQuestions.blueprints
+          : []
+        : Array.isArray(prevQ.blueprints)
+        ? prevQ.blueprints
+        : [],
+    activeBlueprintId:
+      nextQuestions?.activeBlueprintId !== undefined
+        ? nextQuestions.activeBlueprintId || 'default-50'
+        : prevQ.activeBlueprintId || 'default-50',
     updatedAt: now,
   };
 

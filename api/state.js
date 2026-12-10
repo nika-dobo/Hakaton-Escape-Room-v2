@@ -22,8 +22,11 @@ function createInitialState() {
       updatedAt: 0,
     },
     questions: {
+      baseRooms: null,
       overrides: {},
       added: [],
+      blueprints: [],
+      activeBlueprintId: 'default-50',
       updatedAt: 0,
     },
     revision: 1,
@@ -31,11 +34,21 @@ function createInitialState() {
   };
 }
 
+function normalizeQuestionsState(rawQuestions, timestampOverride = null) {
+  const q = rawQuestions && typeof rawQuestions === 'object' ? rawQuestions : {};
+  return {
+    baseRooms: Array.isArray(q.baseRooms) && q.baseRooms.length > 0 ? q.baseRooms : null,
+    overrides: q.overrides && typeof q.overrides === 'object' ? q.overrides : {},
+    added: Array.isArray(q.added) ? q.added : [],
+    blueprints: Array.isArray(q.blueprints) ? q.blueprints : [],
+    activeBlueprintId: typeof q.activeBlueprintId === 'string' && q.activeBlueprintId ? q.activeBlueprintId : 'default-50',
+    updatedAt: timestampOverride !== null ? timestampOverride : Number(q.updatedAt) || 0,
+  };
+}
+
 function normalizeState(parsed) {
   const base = createInitialState();
   if (!parsed || typeof parsed !== 'object') return base;
-  const rawQuestions =
-    parsed.questions && typeof parsed.questions === 'object' ? parsed.questions : {};
   return {
     ...base,
     ...parsed,
@@ -43,14 +56,7 @@ function normalizeState(parsed) {
       ...base.settings,
       ...(parsed.settings || {}),
     },
-    questions: {
-      overrides:
-        rawQuestions.overrides && typeof rawQuestions.overrides === 'object'
-          ? rawQuestions.overrides
-          : {},
-      added: Array.isArray(rawQuestions.added) ? rawQuestions.added : [],
-      updatedAt: Number(rawQuestions.updatedAt) || 0,
-    },
+    questions: normalizeQuestionsState(parsed.questions),
     players: parsed.players && typeof parsed.players === 'object' ? parsed.players : {},
     removedIds: parsed.removedIds && typeof parsed.removedIds === 'object' ? parsed.removedIds : {},
   };
@@ -300,14 +306,7 @@ function applyClientSyncMeta(state, syncMeta) {
     typeof incQuestions === 'object' &&
     Number(incQuestions.updatedAt || 0) > Number(next.questions?.updatedAt || 0)
   ) {
-    next.questions = {
-      overrides:
-        incQuestions.overrides && typeof incQuestions.overrides === 'object'
-          ? incQuestions.overrides
-          : {},
-      added: Array.isArray(incQuestions.added) ? incQuestions.added : [],
-      updatedAt: Number(incQuestions.updatedAt),
-    };
+    next.questions = normalizeQuestionsState(incQuestions);
     changed = true;
   }
 
@@ -862,12 +861,10 @@ export default async function handler(req, res) {
           }
         }
       } else if (action.type === 'UPDATE_QUESTIONS' && action.questions) {
-        const q = action.questions;
-        state.questions = {
-          overrides: q.overrides && typeof q.overrides === 'object' ? q.overrides : {},
-          added: Array.isArray(q.added) ? q.added : [],
-          updatedAt: Math.max(now, Number(q.updatedAt) || 0),
-        };
+        state.questions = normalizeQuestionsState(
+          action.questions,
+          Math.max(now, Number(action.questions.updatedAt) || 0)
+        );
       } else if (action.type === 'UPDATE_ADMIN_PASSWORD' && action.newPassword) {
         state.settings = {
           ...state.settings,

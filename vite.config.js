@@ -40,12 +40,30 @@ function createInitialState() {
       updatedAt: 0,
     },
     questions: {
+      baseRooms: null,
       overrides: {},
       added: [],
+      blueprints: [],
+      activeBlueprintId: 'default-50',
       updatedAt: 0,
     },
     revision: 1,
     resetEpoch: 0,
+  };
+}
+
+function normalizeQuestionsState(rawQuestions, timestampOverride = null) {
+  const q = rawQuestions && typeof rawQuestions === 'object' ? rawQuestions : {};
+  return {
+    baseRooms: Array.isArray(q.baseRooms) && q.baseRooms.length > 0 ? q.baseRooms : null,
+    overrides: q.overrides && typeof q.overrides === 'object' ? q.overrides : {},
+    added: Array.isArray(q.added) ? q.added : [],
+    blueprints: Array.isArray(q.blueprints) ? q.blueprints : [],
+    activeBlueprintId:
+      typeof q.activeBlueprintId === 'string' && q.activeBlueprintId
+        ? q.activeBlueprintId
+        : 'default-50',
+    updatedAt: timestampOverride !== null ? timestampOverride : Number(q.updatedAt) || 0,
   };
 }
 
@@ -73,11 +91,7 @@ function loadPersistedState() {
             pausedAt: s.isPaused ? Number(s.pausedAt) || null : null,
             updatedAt: Number(s.updatedAt) || 0,
           },
-          questions: {
-            overrides: q.overrides && typeof q.overrides === 'object' ? q.overrides : {},
-            added: Array.isArray(q.added) ? q.added : [],
-            updatedAt: Number(q.updatedAt) || 0,
-          },
+          questions: normalizeQuestionsState(parsed.questions),
           revision: Number(parsed.revision) || 1,
           resetEpoch: Number(parsed.resetEpoch) || 0,
         };
@@ -362,14 +376,7 @@ function applyClientSyncMeta(state, syncMeta) {
     typeof incQuestions === 'object' &&
     Number(incQuestions.updatedAt || 0) > Number(next.questions?.updatedAt || 0)
   ) {
-    next.questions = {
-      overrides:
-        incQuestions.overrides && typeof incQuestions.overrides === 'object'
-          ? incQuestions.overrides
-          : {},
-      added: Array.isArray(incQuestions.added) ? incQuestions.added : [],
-      updatedAt: Number(incQuestions.updatedAt),
-    };
+    next.questions = normalizeQuestionsState(incQuestions);
     changed = true;
   }
 
@@ -901,12 +908,10 @@ function escapeStateApiPlugin() {
                 }
               }
             } else if (action.type === 'UPDATE_QUESTIONS' && action.questions) {
-              const q = action.questions;
-              state.questions = {
-                overrides: q.overrides && typeof q.overrides === 'object' ? q.overrides : {},
-                added: Array.isArray(q.added) ? q.added : [],
-                updatedAt: Math.max(now, Number(q.updatedAt) || 0),
-              };
+              state.questions = normalizeQuestionsState(
+                action.questions,
+                Math.max(now, Number(action.questions.updatedAt) || 0)
+              );
             } else if (action.type === 'UPDATE_ADMIN_PASSWORD' && action.newPassword) {
               state.settings = {
                 ...state.settings,

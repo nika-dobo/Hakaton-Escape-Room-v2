@@ -985,23 +985,108 @@ export const PRESET_QUESTIONS = [
   },
 ];
 
+function buildNumberedBlueprintRooms(items) {
+  return items.map((r, idx) => ({
+    id: idx + 1,
+    category: r.category || 'JavaScript',
+    difficulty: getRoomDifficulty(r),
+    question: r.question,
+    codeSnippet: r.codeSnippet || '',
+    answer: r.answer,
+    acceptedAnswers: Array.isArray(r.acceptedAnswers) && r.acceptedAnswers.length
+      ? r.acceptedAnswers
+      : [r.answer],
+    hint: r.hint || '',
+  }));
+}
+
+const EASY_POOL = [
+  ...ROOMS.filter((r) => getRoomDifficulty(r) === 'Easy'),
+  ...PRESET_QUESTIONS.filter((p) => p.difficulty === 'Easy'),
+];
+const MEDIUM_POOL = [
+  ...ROOMS.filter((r) => getRoomDifficulty(r) === 'Medium'),
+  ...PRESET_QUESTIONS.filter((p) => p.difficulty === 'Medium'),
+];
+const HARD_POOL = [
+  ...ROOMS.filter((r) => getRoomDifficulty(r) === 'Hard'),
+  ...PRESET_QUESTIONS.filter((p) => p.difficulty === 'Hard'),
+];
+
+export const BUILT_IN_BLUEPRINTS = [
+  {
+    id: 'default-50',
+    name: 'Full 50-Room Gauntlet',
+    description: 'Complete 50-room HTML, CSS & JavaScript progression from Easy to Hard.',
+    difficulty: 'Mixed',
+    isBuiltIn: true,
+    rooms: ROOMS,
+  },
+  {
+    id: 'easy-10',
+    name: 'Easy Warmup (10 Rooms)',
+    description: '10 beginner-friendly HTML, CSS & JS fundamentals for quick warmup rounds.',
+    difficulty: 'Easy',
+    isBuiltIn: true,
+    rooms: buildNumberedBlueprintRooms(EASY_POOL.slice(0, 10)),
+  },
+  {
+    id: 'medium-10',
+    name: 'Medium Developer Sprint (10 Rooms)',
+    description: '10 intermediate layout, DOM, CSS Grid & JS array/object challenges.',
+    difficulty: 'Medium',
+    isBuiltIn: true,
+    rooms: buildNumberedBlueprintRooms(MEDIUM_POOL.slice(0, 10)),
+  },
+  {
+    id: 'hard-10',
+    name: 'Hard Boss Gauntlet (10 Rooms)',
+    description: '10 advanced specificity, event-loop, closure & async engineering traps.',
+    difficulty: 'Hard',
+    isBuiltIn: true,
+    rooms: buildNumberedBlueprintRooms(HARD_POOL.slice(0, 10)),
+  },
+  {
+    id: 'mixed-15',
+    name: 'Quick Hackathon Mix (15 Rooms)',
+    description: 'Balanced 15-room tournament: 5 Easy, 5 Medium, and 5 Hard challenges.',
+    difficulty: 'Mixed',
+    isBuiltIn: true,
+    rooms: buildNumberedBlueprintRooms([
+      ...EASY_POOL.slice(0, 5),
+      ...MEDIUM_POOL.slice(0, 5),
+      ...HARD_POOL.slice(0, 5),
+    ]),
+  },
+];
+
+export function getAllBlueprints(questionsState) {
+  const custom = Array.isArray(questionsState?.blueprints) ? questionsState.blueprints : [];
+  return [...BUILT_IN_BLUEPRINTS, ...custom];
+}
+
 export function getEffectiveRooms(questionsState) {
+  const baseRooms =
+    Array.isArray(questionsState?.baseRooms) && questionsState.baseRooms.length > 0
+      ? questionsState.baseRooms
+      : ROOMS;
   const overrides = questionsState?.overrides || {};
   const added = Array.isArray(questionsState?.added) ? questionsState.added : [];
 
-  const mergedBase = ROOMS.map((room) => {
-    const override = overrides[String(room.id)] || overrides[room.id];
-    if (!override) return room;
+  const mergedBase = baseRooms.map((room, index) => {
+    const roomId = Number(room.id) || index + 1;
+    const override = overrides[String(roomId)] || overrides[roomId];
+    if (!override) return { ...room, id: roomId };
     return {
       ...room,
       ...override,
-      id: room.id,
+      id: roomId,
       isCustomEdited: true,
     };
   });
 
   const normalizedAdded = added
-    .filter((r) => r && Number(r.id) > ROOMS.length)
+    .filter((r) => r && Number(r.id) > baseRooms.length)
     .map((r) => ({
       ...r,
       id: Number(r.id),
