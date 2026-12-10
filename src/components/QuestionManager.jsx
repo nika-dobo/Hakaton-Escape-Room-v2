@@ -97,6 +97,7 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
         String(r.id).includes(q) ||
         String(r.category || '').toLowerCase().includes(q) ||
         String(r.question || '').toLowerCase().includes(q) ||
+        String(r.codeSnippet || '').toLowerCase().includes(q) ||
         String(r.answer || '').toLowerCase().includes(q)
       );
     });
@@ -1021,7 +1022,12 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
                     ) : null}
                   </div>
                   <p className="mt-2 text-sm leading-relaxed text-cyber-text">{room.question}</p>
-                  <p className="mt-1.5 font-mono text-xs text-cyber-muted">
+                  {(room.codeSnippet || '').trim() ? (
+                    <pre className="mt-2.5 overflow-x-auto rounded-lg border border-cyber-border bg-[#050807] p-3 font-mono text-xs leading-relaxed text-slate-200">
+                      <code>{room.codeSnippet}</code>
+                    </pre>
+                  ) : null}
+                  <p className="mt-2 font-mono text-xs text-cyber-muted">
                     Ans: <span className="font-semibold text-cyber-emerald">{room.answer}</span>
                   </p>
                 </div>
