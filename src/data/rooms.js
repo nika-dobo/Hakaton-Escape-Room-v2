@@ -3,6 +3,7 @@ import {
   EXTRA_MEDIUM_QUESTIONS,
   EXTRA_HARD_QUESTIONS,
 } from './blueprintPools.js';
+import { HACKATHON_V21_QUESTIONS } from './hackathonV21Pool.js';
 
 export const TOTAL_ROOMS = 50;
 
@@ -998,6 +999,7 @@ function buildNumberedBlueprintRooms(items) {
     difficulty: getRoomDifficulty(r),
     question: r.question,
     codeSnippet: r.codeSnippet || '',
+    ...(Array.isArray(r.options) && r.options.length > 0 ? { options: r.options } : {}),
     answer: r.answer,
     acceptedAnswers: Array.isArray(r.acceptedAnswers) && r.acceptedAnswers.length
       ? r.acceptedAnswers
@@ -1098,6 +1100,15 @@ export const BUILT_IN_BLUEPRINTS = [
       ...MEDIUM_POOL.slice(0, 17),
       ...HARD_POOL.slice(0, 16),
     ]),
+  },
+  {
+    id: 'hackathon-v21',
+    name: 'ჰაკათონ ვ21',
+    description:
+      '50-ოთახიანი ქვიზი (4 სავარაუდო პასუხით): 25 HTML საბაზისო და 25 Python Intermediate ამოცანა.',
+    difficulty: 'Mixed',
+    isBuiltIn: true,
+    rooms: buildNumberedBlueprintRooms(HACKATHON_V21_QUESTIONS),
   },
 ];
 

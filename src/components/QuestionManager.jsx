@@ -39,6 +39,7 @@ const EMPTY_FORM = {
   difficulty: 'Medium',
   question: '',
   codeSnippet: '',
+  options: ['', '', '', ''],
   answer: '',
   acceptedAnswersText: '',
   hint: '',
@@ -122,11 +123,16 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
       .filter(Boolean);
     const acceptedAnswers = Array.from(new Set([trimmedAnswer, ...extraAliases]));
 
+    const cleanedOptions = Array.isArray(form.options)
+      ? form.options.map((o) => String(o || '').trim()).filter(Boolean)
+      : [];
+
     const payload = {
       category: form.category || 'Custom',
       difficulty: form.difficulty || 'Medium',
       question: trimmedQuestion,
       codeSnippet: form.codeSnippet || '',
+      ...(cleanedOptions.length >= 2 ? { options: cleanedOptions } : {}),
       answer: trimmedAnswer,
       acceptedAnswers,
       hint: form.hint.trim() || 'Inspect the prompt and syntax carefully.',
@@ -166,6 +172,7 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
     const aliases = (room.acceptedAnswers || [])
       .filter((a) => String(a).trim() !== String(room.answer || '').trim())
       .join(', ');
+    const existingOpts = Array.isArray(room.options) ? room.options : [];
     setForm({
       targetMode: 'replace',
       targetRoomId: Number(room.id),
@@ -173,6 +180,12 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
       difficulty: diff,
       question: room.question || '',
       codeSnippet: room.codeSnippet || '',
+      options: [
+        existingOpts[0] || '',
+        existingOpts[1] || '',
+        existingOpts[2] || '',
+        existingOpts[3] || '',
+      ],
       answer: room.answer || '',
       acceptedAnswersText: aliases,
       hint: room.hint || '',
@@ -248,6 +261,7 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
       difficulty: getRoomDifficulty(r),
       question: r.question,
       codeSnippet: r.codeSnippet || '',
+      ...(Array.isArray(r.options) && r.options.length > 0 ? { options: r.options } : {}),
       answer: r.answer,
       acceptedAnswers: r.acceptedAnswers || [r.answer],
       hint: r.hint || '',
@@ -818,6 +832,7 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
               <option value="HTML">HTML</option>
               <option value="CSS">CSS</option>
               <option value="JavaScript">JavaScript</option>
+              <option value="Python">Python</option>
               <option value="Custom">Custom</option>
             </select>
           </div>
@@ -886,6 +901,28 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
                   placeholder="e.g. flex, display:flex"
                   className="min-h-[42px] w-full rounded-lg border border-cyber-border bg-cyber-bg px-3 py-2 font-mono text-sm text-cyber-text placeholder:text-slate-500 focus:border-cyber-cyan focus:outline-none"
                 />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-cyber-muted">
+                4 Multiple-Choice Options (Optional — leave blank for text input)
+              </label>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {[0, 1, 2, 3].map((optIdx) => (
+                  <input
+                    key={optIdx}
+                    type="text"
+                    value={(form.options || [])[optIdx] || ''}
+                    onChange={(e) => {
+                      const next = [...(form.options || ['', '', '', ''])];
+                      next[optIdx] = e.target.value;
+                      setForm((p) => ({ ...p, options: next }));
+                    }}
+                    placeholder={`Option ${String.fromCharCode(65 + optIdx)}`}
+                    className="min-h-[38px] w-full rounded-lg border border-cyber-border bg-cyber-bg px-3 py-1.5 font-mono text-xs text-cyber-text placeholder:text-slate-500 focus:border-cyber-cyan focus:outline-none"
+                  />
+                ))}
               </div>
             </div>
 
@@ -1026,6 +1063,28 @@ export default function QuestionManager({ questionsState, onUpdateQuestions, onN
                     <pre className="mt-2.5 overflow-x-auto rounded-lg border border-cyber-border bg-[#050807] p-3 font-mono text-xs leading-relaxed text-slate-200">
                       <code>{room.codeSnippet}</code>
                     </pre>
+                  ) : null}
+                  {Array.isArray(room.options) && room.options.length > 0 ? (
+                    <div className="mt-2.5 grid gap-1.5 sm:grid-cols-2">
+                      {room.options.map((opt, optIdx) => {
+                        const isRight = String(opt).trim() === String(room.answer).trim();
+                        return (
+                          <div
+                            key={`${room.id}-adm-opt-${optIdx}`}
+                            className={`rounded-md border px-2.5 py-1.5 font-mono text-xs ${
+                              isRight
+                                ? 'border-cyber-emerald/50 bg-cyber-emerald/10 text-cyber-emerald'
+                                : 'border-cyber-border bg-cyber-surface/50 text-cyber-muted'
+                            }`}
+                          >
+                            <span className="mr-1.5 font-bold">
+                              {String.fromCharCode(65 + optIdx)}.
+                            </span>
+                            {opt}
+                          </div>
+                        );
+                      })}
+                    </div>
                   ) : null}
                   <p className="mt-2 font-mono text-xs text-cyber-muted">
                     Ans: <span className="font-semibold text-cyber-emerald">{room.answer}</span>

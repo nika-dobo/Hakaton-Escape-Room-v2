@@ -31,6 +31,9 @@ function getCategoryStyle(category) {
   if (category === 'CSS') {
     return 'border-cyber-cyan/40 bg-cyber-cyan/10 text-cyber-cyan';
   }
+  if (category === 'Python') {
+    return 'border-sky-400/40 bg-sky-400/10 text-sky-300';
+  }
   return 'border-cyber-emerald/40 bg-cyber-emerald/10 text-cyber-emerald';
 }
 
@@ -82,6 +85,8 @@ export default function GameArena({
   );
   const isHintUnlocked = (player.unlockedHintRooms || []).includes(room.id);
   const codeLines = (room.codeSnippet || '').trim() ? room.codeSnippet.split('\n') : [];
+  const multipleChoiceOptions =
+    Array.isArray(room.options) && room.options.length > 0 ? room.options : null;
 
   // Tick every second while player is active (and not globally paused)
   useEffect(() => {
@@ -199,7 +204,11 @@ export default function GameArena({
     if (player.status !== 'active') return;
 
     if (!answerInput.trim()) {
-      setValidationMsg('Enter an answer before submitting.');
+      setValidationMsg(
+        multipleChoiceOptions
+          ? 'Select one of the 4 answer choices before submitting.'
+          : 'Enter an answer before submitting.'
+      );
       inputRef.current?.focus({ preventScroll: true });
       return;
     }
@@ -654,7 +663,13 @@ export default function GameArena({
                 <Terminal className="h-3.5 w-3.5 text-cyber-cyan" aria-hidden="true" />
                 <span>
                   challenge_{String(room.id).padStart(2, '0')}.
-                  {room.category === 'HTML' ? 'html' : room.category === 'CSS' ? 'css' : 'js'}
+                  {room.category === 'HTML'
+                    ? 'html'
+                    : room.category === 'CSS'
+                    ? 'css'
+                    : room.category === 'Python'
+                    ? 'py'
+                    : 'js'}
                 </span>
               </div>
               <span className="font-mono text-[11px] text-slate-500">READ-ONLY</span>
@@ -692,26 +707,73 @@ export default function GameArena({
 
         {/* Answer Submission + Hint Controls */}
         <form onSubmit={handleSubmit} className="mt-6 space-y-3" noValidate>
-          <label htmlFor="room-answer-input" className="block text-sm font-medium text-cyber-muted">
-            Your Solution
+          <label
+            htmlFor={multipleChoiceOptions ? undefined : 'room-answer-input'}
+            className="block text-sm font-medium text-cyber-muted"
+          >
+            {multipleChoiceOptions ? 'Choose the Correct Answer' : 'Your Solution'}
           </label>
+
+          {multipleChoiceOptions ? (
+            <div
+              role="radiogroup"
+              aria-label="Answer choices"
+              className="grid gap-3 sm:grid-cols-2"
+            >
+              {multipleChoiceOptions.map((option, idx) => {
+                const letter = String.fromCharCode(65 + idx);
+                const isSelected = answerInput === option;
+                return (
+                  <button
+                    key={`${room.id}-opt-${idx}`}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => {
+                      setAnswerInput(option);
+                      if (validationMsg) setValidationMsg('');
+                    }}
+                    className={`flex min-h-[54px] w-full items-center gap-3 rounded-xl border px-4 py-3 text-left font-mono text-sm transition-all duration-150 ${
+                      isSelected
+                        ? 'border-cyber-cyan bg-cyber-cyan/15 text-cyber-text shadow-[0_0_16px_rgba(52,211,153,0.18)]'
+                        : 'border-cyber-border bg-cyber-bg/90 text-slate-200 hover:border-cyber-cyan/50 hover:bg-cyber-surface/70'
+                    }`}
+                  >
+                    <span
+                      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-bold ${
+                        isSelected
+                          ? 'border-cyber-cyan bg-cyber-cyan text-slate-950'
+                          : 'border-cyber-border bg-cyber-surface text-cyber-muted'
+                      }`}
+                    >
+                      {letter}
+                    </span>
+                    <span className="min-w-0 break-all leading-snug">{option}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <input
-              ref={inputRef}
-              id="room-answer-input"
-              type="text"
-              autoComplete="off"
-              spellCheck={false}
-              value={answerInput}
-              onChange={(e) => {
-                setAnswerInput(e.target.value);
-                if (validationMsg) setValidationMsg('');
-              }}
-              placeholder="Type your exact answer..."
-              aria-invalid={Boolean(validationMsg)}
-              aria-describedby={validationMsg ? 'answer-feedback-error' : undefined}
-              className="min-h-[48px] min-w-[220px] flex-1 rounded-xl border border-cyber-border bg-cyber-bg px-4 py-3 font-mono text-base text-cyber-text placeholder:text-slate-500 focus:border-cyber-cyan focus:outline-none focus:ring-2 focus:ring-cyber-cyan/30"
-            />
+            {!multipleChoiceOptions ? (
+              <input
+                ref={inputRef}
+                id="room-answer-input"
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                value={answerInput}
+                onChange={(e) => {
+                  setAnswerInput(e.target.value);
+                  if (validationMsg) setValidationMsg('');
+                }}
+                placeholder="Type your exact answer..."
+                aria-invalid={Boolean(validationMsg)}
+                aria-describedby={validationMsg ? 'answer-feedback-error' : undefined}
+                className="min-h-[48px] min-w-[220px] flex-1 rounded-xl border border-cyber-border bg-cyber-bg px-4 py-3 font-mono text-base text-cyber-text placeholder:text-slate-500 focus:border-cyber-cyan focus:outline-none focus:ring-2 focus:ring-cyber-cyan/30"
+              />
+            ) : null}
 
             <button
               type="submit"
